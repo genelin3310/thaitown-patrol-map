@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>瓦城年度巡檢戰情地圖 v2.6｜年度巡檢進度系統</title>
+    <title>瓦城年度巡檢戰情地圖 v2.7｜年度巡檢進度系統</title>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 載入 Leaflet 1.9.4 標準 CDN -->
@@ -264,7 +264,7 @@
                             </svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.6</h1>
+                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.7</h1>
                             <p id="today-date-label" class="text-[10.5px] md:text-[11px] text-slate-300 font-mono leading-tight mt-0.5 truncate">今日基準：載入中...</p>
                         </div>
                     </div>
@@ -548,6 +548,13 @@
 
     <!-- 自訂彈出式月曆視窗（取代兩處原生 input[type=date]，支援左右切換月份與底部「清除／今天」） -->
     <div id="custom-calendar-popover" class="hidden fixed z-[2500] w-[264px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 select-none" onclick="event.stopPropagation()">
+        <!-- 最頂部標題與關閉 X 按鈕 -->
+        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
+            <span class="text-[11px] font-bold text-slate-500">選擇巡檢／完成日期</span>
+            <button type="button" onclick="closeCustomCalendar()" class="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-xs font-bold transition cursor-pointer" title="關閉日曆">
+                ✕
+            </button>
+        </div>
         <!-- 頂部：左箭頭 | 年月置中 | 右箭頭 -->
         <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-100">
             <button type="button" id="cal-prev-month" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold flex items-center justify-center transition cursor-pointer" title="上一個月">
@@ -600,9 +607,10 @@
         const TODAY_STR = getLocalTodayString();
         const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzxfyeptRFJ9eCXhRmmJl1OhuGbFCp4JXxkBX1nZRg3_OKBWkeGMdpfpRuyjEP-UNdN/exec';
 
-        const STORAGE_KEY = 'thai_town_inspection_v2_6_83stores';
-        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_6';
+        const STORAGE_KEY = 'thai_town_inspection_v2_7_83stores';
+        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_7';
         const PREV_STORAGE_KEYS = [
+            'thai_town_inspection_v2_6_83stores',
             'thai_town_inspection_v2_5_83stores',
             'thai_town_inspection_v2_4_83stores',
             'thai_town_inspection_v2_3_83stores',
@@ -1063,7 +1071,8 @@
         // 1. 已登錄 (LOGGED) -> 藍燈
         // 2. 已完成 (COMPLETED) 或 排程日期小於今日基準日 (< TODAY_STR) -> 綠燈
         // 3. 排程日期等於今日基準日 (=== TODAY_STR) -> 黃燈閃爍
-        // 4. 未設定日期 或 排程日期大於今日基準日 (> TODAY_STR) -> 灰燈
+        // 4. 排程日期大於今日基準日 (> TODAY_STR) -> 灰燈，標籤顯示「已排程」
+        // 5. 未設定日期 -> 灰燈，標籤顯示「未排程」
         function resolveStoreStatus(store) {
             if (store.manualStatus === 'LOGGED') return STATUS_META.LOGGED;
             if (store.manualStatus === 'COMPLETED') return STATUS_META.COMPLETED;
@@ -1074,6 +1083,13 @@
                 }
                 if (store.scheduledDate === TODAY_STR) {
                     return STATUS_META.TODAY;
+                }
+                if (store.scheduledDate > TODAY_STR) {
+                    return {
+                        ...STATUS_META.UNSCHEDULED,
+                        label: '已排程',
+                        badgeBg: 'bg-slate-200/80 text-slate-800 border-slate-400'
+                    };
                 }
             }
             return STATUS_META.UNSCHEDULED;
@@ -1486,7 +1502,7 @@
                         </button>
                         ${store.scheduledDate ? `<button type="button" onclick="updateStoreDate('${store.id}', '')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold cursor-pointer">清除</button>` : ''}
                     </div>
-                    ${isFutureScheduled ? `<p class="text-[10px] text-slate-500 mt-1">已預約 ${store.scheduledDate}（未來排程，燈號維持未排程灰燈）</p>` : ''}
+                    ${isFutureScheduled ? `<p class="text-[10px] text-slate-600 font-medium mt-1">已排程 ${store.scheduledDate}（未來排程，燈號維持灰燈）</p>` : ''}
                     ${isAutoCompletedByPastDate ? `<p class="text-[10px] text-emerald-700 font-medium mt-1">排程日 ${store.scheduledDate} 已過基準日，自動轉為「已完成」</p>` : ''}
                 </div>
 
@@ -1726,11 +1742,12 @@
 
                 const matchBrand = brandFilter === 'ALL' || normalizeBrandGroup(store.brand) === brandFilter;
                 const matchDistrict = districtFilter === 'ALL' || store.district === districtFilter;
+                const isNumericQuery = /^\d+$/.test(q);
                 const matchSearch = !q ||
                     store.id.toLowerCase().includes(q) ||
                     store.name.toLowerCase().includes(q) ||
                     store.mall.toLowerCase().includes(q) ||
-                    (store.address && store.address.toLowerCase().includes(q));
+                    (!isNumericQuery && store.address && store.address.toLowerCase().includes(q));
 
                 return matchStatus && matchBrand && matchDistrict && matchSearch;
             });
@@ -2039,7 +2056,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.6_${TODAY_STR}.csv`);
+            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.7_${TODAY_STR}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -2148,12 +2165,22 @@
             const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
             const prevMonthDays = new Date(calViewYear, calViewMonth - 1, 0).getDate();
 
+            const prevYear = calViewMonth === 1 ? calViewYear - 1 : calViewYear;
+            const prevMonth = calViewMonth === 1 ? 12 : calViewMonth - 1;
+            const nextYear = calViewMonth === 12 ? calViewYear + 1 : calViewYear;
+            const nextMonth = calViewMonth === 12 ? 1 : calViewMonth + 1;
+
             const cells = [];
 
-            // 上個月補齊空格
+            // 上個月日期格（灰階顯示但可直接點擊選取）
             for (let i = firstDayWeekday - 1; i >= 0; i--) {
                 const dayNum = prevMonthDays - i;
-                cells.push(`<span class="py-1.5 text-slate-300 text-[11px]">${dayNum}</span>`);
+                const dateStr = `${prevYear}-${String(prevMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                const isSelected = (dateStr === selectedDateStr);
+                const btnClass = isSelected
+                    ? 'py-1.5 rounded-lg font-mono text-xs bg-blue-600 text-white font-extrabold shadow-xs transition cursor-pointer'
+                    : 'py-1.5 rounded-lg font-mono text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer';
+                cells.push(`<button type="button" onclick="selectCustomCalendarDate('${dateStr}')" class="${btnClass}">${dayNum}</button>`);
             }
 
             // 當月日期格
@@ -2174,10 +2201,15 @@
                 cells.push(`<button type="button" onclick="selectCustomCalendarDate('${dateStr}')" class="${btnClass}">${d}</button>`);
             }
 
-            // 下個月補齊 42 格（6 週整齊高度）
+            // 下個月補齊 42 格（灰階顯示但可直接點擊選取，例如 11 月底直接點 12/4）
             const remaining = 42 - cells.length;
             for (let n = 1; n <= remaining; n++) {
-                cells.push(`<span class="py-1.5 text-slate-300 text-[11px]">${n}</span>`);
+                const dateStr = `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+                const isSelected = (dateStr === selectedDateStr);
+                const btnClass = isSelected
+                    ? 'py-1.5 rounded-lg font-mono text-xs bg-blue-600 text-white font-extrabold shadow-xs transition cursor-pointer'
+                    : 'py-1.5 rounded-lg font-mono text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer';
+                cells.push(`<button type="button" onclick="selectCustomCalendarDate('${dateStr}')" class="${btnClass}">${n}</button>`);
             }
 
             gridEl.innerHTML = cells.join('');
