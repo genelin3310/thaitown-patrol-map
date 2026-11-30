@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>瓦城年度巡檢戰情地圖 v2.5｜年度巡檢進度系統</title>
+    <title>瓦城年度巡檢戰情地圖 v2.6｜年度巡檢進度系統</title>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 載入 Leaflet 1.9.4 標準 CDN -->
@@ -264,7 +264,7 @@
                             </svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.5</h1>
+                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.6</h1>
                             <p id="today-date-label" class="text-[10.5px] md:text-[11px] text-slate-300 font-mono leading-tight mt-0.5 truncate">今日基準：載入中...</p>
                         </div>
                     </div>
@@ -600,9 +600,10 @@
         const TODAY_STR = getLocalTodayString();
         const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzxfyeptRFJ9eCXhRmmJl1OhuGbFCp4JXxkBX1nZRg3_OKBWkeGMdpfpRuyjEP-UNdN/exec';
 
-        const STORAGE_KEY = 'thai_town_inspection_v2_5_83stores';
-        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_5';
+        const STORAGE_KEY = 'thai_town_inspection_v2_6_83stores';
+        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_6';
         const PREV_STORAGE_KEYS = [
+            'thai_town_inspection_v2_5_83stores',
             'thai_town_inspection_v2_4_83stores',
             'thai_town_inspection_v2_3_83stores',
             'thai_town_inspection_v2_2_83stores',
@@ -970,6 +971,16 @@
             }
         }
 
+        // 取得寫入雲端時的正規化狀態（若日期已過去且非已登錄，同步寫出 COMPLETED）
+        function getPersistableStatus(store) {
+            if (store.manualStatus === 'LOGGED') return 'LOGGED';
+            if (store.manualStatus === 'COMPLETED') return 'COMPLETED';
+            if (store.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(store.scheduledDate) && store.scheduledDate < TODAY_STR) {
+                return 'COMPLETED';
+            }
+            return 'UNSCHEDULED';
+        }
+
         // 管理員單店即時寫入 Google 試算表（使用 POST JSON 通道）
         async function pushSingleStoreToCloud(store) {
             if (!isAdminMode || !adminPassword) return;
@@ -981,7 +992,7 @@
                     id: store.id,
                     name: store.name,
                     date: store.scheduledDate || '',
-                    status: store.manualStatus || 'UNSCHEDULED'
+                    status: getPersistableStatus(store)
                 };
                 const res = await fetch(CLOUD_API_URL, {
                     method: 'POST',
@@ -1017,7 +1028,7 @@
                         id: s.id,
                         name: s.name,
                         scheduledDate: s.scheduledDate || '',
-                        manualStatus: s.manualStatus || 'UNSCHEDULED'
+                        manualStatus: getPersistableStatus(s)
                     }))
                 };
 
@@ -1048,12 +1059,22 @@
             }
         }
 
-        // 核心燈號判定函式
+        // 核心燈號判定函式：
+        // 1. 已登錄 (LOGGED) -> 藍燈
+        // 2. 已完成 (COMPLETED) 或 排程日期小於今日基準日 (< TODAY_STR) -> 綠燈
+        // 3. 排程日期等於今日基準日 (=== TODAY_STR) -> 黃燈閃爍
+        // 4. 未設定日期 或 排程日期大於今日基準日 (> TODAY_STR) -> 灰燈
         function resolveStoreStatus(store) {
             if (store.manualStatus === 'LOGGED') return STATUS_META.LOGGED;
             if (store.manualStatus === 'COMPLETED') return STATUS_META.COMPLETED;
-            if (store.scheduledDate && store.scheduledDate === TODAY_STR) {
-                return STATUS_META.TODAY;
+
+            if (store.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(store.scheduledDate)) {
+                if (store.scheduledDate < TODAY_STR) {
+                    return STATUS_META.COMPLETED;
+                }
+                if (store.scheduledDate === TODAY_STR) {
+                    return STATUS_META.TODAY;
+                }
             }
             return STATUS_META.UNSCHEDULED;
         }
@@ -1094,13 +1115,13 @@
             if (adminFileActions) {
                 adminFileActions.classList.toggle('hidden', !isAdminMode);
             }
-            // 手機版：唯讀時將同步/唯讀小圖示併入標題右側；解鎖管理員後才展開完整管理按鈕列
+            // 手機版：唯讀時將同步/唯讀小圖示併入標題右側；解鎖管理員後才展開完整管理按鈕列；桌面版維持顯示
             if (desktopToolbar) {
                 if (isAdminMode) {
                     desktopToolbar.classList.remove('hidden');
                     desktopToolbar.classList.add('flex');
                 } else {
-                    desktopToolbar.classList.add('hidden');
+                    desktopToolbar.classList.add('hidden', 'md:flex');
                     desktopToolbar.classList.remove('flex');
                 }
             }
@@ -1444,7 +1465,8 @@
         // ==========================================
         function createPopupHTML(store, statusMeta) {
             const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
-            const isFutureScheduled = store.scheduledDate && store.scheduledDate !== TODAY_STR && statusMeta.key === 'UNSCHEDULED';
+            const isFutureScheduled = store.scheduledDate && store.scheduledDate > TODAY_STR && statusMeta.key === 'UNSCHEDULED';
+            const isAutoCompletedByPastDate = store.scheduledDate && store.scheduledDate < TODAY_STR && store.manualStatus === 'UNSCHEDULED' && statusMeta.key === 'COMPLETED';
             const fullName = `${store.id} ${store.name}`;
             const hoursInfo = getTargetHoursInfo(store, statusMeta);
 
@@ -1464,22 +1486,23 @@
                         </button>
                         ${store.scheduledDate ? `<button type="button" onclick="updateStoreDate('${store.id}', '')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold cursor-pointer">清除</button>` : ''}
                     </div>
-                    ${isFutureScheduled ? `<p class="text-[10px] text-slate-500 mt-1">已預約 ${store.scheduledDate}（非今日，燈號維持未排程灰燈）</p>` : ''}
+                    ${isFutureScheduled ? `<p class="text-[10px] text-slate-500 mt-1">已預約 ${store.scheduledDate}（未來排程，燈號維持未排程灰燈）</p>` : ''}
+                    ${isAutoCompletedByPastDate ? `<p class="text-[10px] text-emerald-700 font-medium mt-1">排程日 ${store.scheduledDate} 已過基準日，自動轉為「已完成」</p>` : ''}
                 </div>
 
                 <div>
                     <div class="font-bold text-slate-700 mb-1">巡檢進度狀態</div>
                     <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" onclick="updateStoreManualStatus('${store.id}', 'UNSCHEDULED')"
-                                class="py-1.5 px-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${store.manualStatus === 'UNSCHEDULED' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+                                class="py-1.5 px-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${statusMeta.key === 'UNSCHEDULED' || statusMeta.key === 'TODAY' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
                             待排/排程
                         </button>
                         <button type="button" onclick="updateStoreManualStatus('${store.id}', 'COMPLETED')"
-                                class="py-1.5 px-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${store.manualStatus === 'COMPLETED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
+                                class="py-1.5 px-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${statusMeta.key === 'COMPLETED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
                             已完成
                         </button>
                         <button type="button" onclick="updateStoreManualStatus('${store.id}', 'LOGGED')"
-                                class="py-1.5 px-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${store.manualStatus === 'LOGGED' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}">
+                                class="py-1.5 px-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${statusMeta.key === 'LOGGED' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}">
                             已登錄
                         </button>
                     </div>
@@ -1568,6 +1591,12 @@
             const store = storesData.find(s => s.id === storeId);
             if (!store) return;
             store.manualStatus = newStatus;
+
+            // 若退回「待排/排程」且目前日期已是過去式，一併清除過期日期，避免被自動判定回「已完成」
+            if (newStatus === 'UNSCHEDULED' && store.scheduledDate && store.scheduledDate < TODAY_STR) {
+                store.scheduledDate = '';
+            }
+
             saveLocalCache();
             renderAll();
             refreshOpenPopup();
@@ -1825,11 +1854,11 @@
                             <span>📅</span>
                         </button>
                         <button type="button" onclick="updateStoreManualStatus('${store.id}', 'COMPLETED')"
-                                class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${store.manualStatus === 'COMPLETED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
+                                class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${statusMeta.key === 'COMPLETED' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
                             已完成
                         </button>
                         <button type="button" onclick="updateStoreManualStatus('${store.id}', 'LOGGED')"
-                                class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${store.manualStatus === 'LOGGED' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}">
+                                class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${statusMeta.key === 'LOGGED' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-50'}">
                             已登錄
                         </button>
                         <a href="${googleMapsUrl}" target="_blank" rel="noopener noreferrer"
@@ -1863,7 +1892,7 @@
                     <div class="mt-1.5 flex items-center justify-between text-xs text-slate-500 pl-5">
                         <span>${store.city} · ${store.district} · ${store.mall}</span>
                         <span class="font-mono text-[11px] text-slate-600">
-                            ${store.scheduledDate ? `排程：${store.scheduledDate}` : '尚未設定日期'}
+                            ${store.scheduledDate ? `${(statusMeta.key === 'COMPLETED' || statusMeta.key === 'LOGGED') ? '完成' : '排程'}：${store.scheduledDate}` : '尚未設定日期'}
                         </span>
                     </div>
 
@@ -2010,7 +2039,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.5_${TODAY_STR}.csv`);
+            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.6_${TODAY_STR}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
