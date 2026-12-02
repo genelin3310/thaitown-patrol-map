@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>瓦城年度巡檢戰情地圖 v2.8｜年度巡檢進度與派工系統</title>
+    <title>瓦城年度巡檢戰情地圖 v2.9｜年度巡檢進度與派工系統</title>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 載入 Leaflet 1.9.4 標準 CDN -->
@@ -163,7 +163,7 @@
             z-index: 1000 !important;
         }
 
-        /* 方案 A：今日排程外部全名微型氣泡對話框（支援四向自動防重疊） */
+        /* 今日排程外部全名微型氣泡對話框（支援四向自動防重疊） */
         .engineer-speech-bubble {
             position: absolute;
             background-color: rgba(15, 23, 42, 0.96);
@@ -356,26 +356,47 @@
                             </svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.8</h1>
+                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.9</h1>
                             <p id="today-date-label" class="text-[10.5px] md:text-[11px] text-slate-300 font-mono leading-tight mt-0.5 truncate">今日基準：載入中...</p>
                         </div>
                     </div>
 
-                    <!-- 手機版專屬右側精簡控制鈕 -->
-                    <div class="flex md:hidden items-center gap-1 shrink-0">
-                        <button type="button" id="btn-sync-cloud-mobile" onclick="fetchCloudProgress(false, false)" class="mobile-readonly-inline w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs flex items-center justify-center border border-slate-700 transition cursor-pointer" title="從雲端重新同步">
+                    <!-- 手機版專屬右側精簡控制鈕（次要管理功能收納於「更多」選單，節省垂直空間） -->
+                    <div class="flex md:hidden items-center gap-1 shrink-0 relative">
+                        <button type="button" id="btn-sync-cloud-mobile" onclick="fetchCloudProgress(false, false)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs flex items-center justify-center border border-slate-700 transition cursor-pointer" title="從雲端重新同步">
                             🔄
                         </button>
-                        <button type="button" id="btn-admin-toggle-mobile" onclick="openAdminLoginModal()" class="mobile-readonly-inline w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs flex items-center justify-center border border-amber-500/40 transition cursor-pointer" title="解鎖管理員權限">
+                        <button type="button" id="btn-admin-toggle-mobile" onclick="handleAdminToggleClick()" class="px-2 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold flex items-center justify-center border border-amber-500/40 transition cursor-pointer" title="切換管理員權限">
                             🔒
+                        </button>
+                        <!-- 手機版管理員次要功能收納鈕 -->
+                        <button type="button" id="btn-mobile-admin-more" onclick="toggleMobileAdminMenu(event)" class="hidden px-2 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-[10.5px] font-bold border border-amber-500/40 flex items-center gap-0.5 transition cursor-pointer" title="展開管理員進階功能">
+                            <span>⚙️</span><span>更多</span>
                         </button>
                         <button type="button" id="btn-mobile-collapse-stats" onclick="toggleMobileStatsCollapse()" class="px-2 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10.5px] font-bold border border-slate-600 flex items-center gap-0.5 transition cursor-pointer" title="收合或展開上方統計區">
                             <span>▲</span><span>收合</span>
                         </button>
+
+                        <!-- 手機版管理員次要功能浮動下拉選單 -->
+                        <div id="mobile-admin-dropdown" class="hidden absolute right-0 top-8 w-36 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl py-1 z-[1600] text-xs font-bold text-slate-100" onclick="event.stopPropagation()">
+                            <button type="button" onclick="closeMobileAdminMenu(); openRosterModal();" class="w-full px-3 py-2 text-left hover:bg-slate-700 flex items-center gap-2 cursor-pointer">
+                                <span>👷</span><span>人員名單</span>
+                            </button>
+                            <button type="button" onclick="closeMobileAdminMenu(); openChangePwdModal();" class="w-full px-3 py-2 text-left hover:bg-slate-700 flex items-center gap-2 cursor-pointer">
+                                <span>🔑</span><span>變更密碼</span>
+                            </button>
+                            <div class="border-t border-slate-700 my-0.5"></div>
+                            <button type="button" onclick="closeMobileAdminMenu(); triggerCsvImport();" class="w-full px-3 py-2 text-left hover:bg-slate-700 text-emerald-300 flex items-center gap-2 cursor-pointer">
+                                <span>📥</span><span>匯入 CSV</span>
+                            </button>
+                            <button type="button" onclick="closeMobileAdminMenu(); exportProgressCSV();" class="w-full px-3 py-2 text-left hover:bg-slate-700 text-sky-300 flex items-center gap-2 cursor-pointer">
+                                <span>📤</span><span>匯出 CSV</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- 第二排：功能操作按鈕列 -->
+                <!-- 第二排：桌面版功能操作按鈕列（手機版改由上方精簡收納選單呈現，不再佔用垂直高度） -->
                 <div id="desktop-admin-toolbar" class="hidden md:flex items-center justify-between gap-1 pt-1.5 border-t border-slate-800/90">
                     <div class="flex items-center gap-1 flex-wrap">
                         <button id="btn-sync-cloud" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer" title="從雲端試算表重新抓回最新進度">
@@ -694,7 +715,7 @@
             </div>
             <div class="p-4 space-y-3">
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    更新後將立即寫入 Google 試算表雲端設定，所有電腦與手機裝置下次解鎖時均須使用新密碼。
+                    更新後將立即寫入 Google 試算表雲端設定（完整保留前導零），所有裝置下次解鎖時均須使用新密碼。
                 </p>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">目前舊密碼</label>
@@ -829,10 +850,11 @@
         const TODAY_STR = getLocalTodayString();
         const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzxfyeptRFJ9eCXhRmmJl1OhuGbFCp4JXxkBX1nZRg3_OKBWkeGMdpfpRuyjEP-UNdN/exec';
 
-        const STORAGE_KEY = 'thai_town_inspection_v2_8_83stores';
-        const ROSTER_STORAGE_KEY = 'thai_town_engineer_roster_v2_8';
-        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_8';
+        const STORAGE_KEY = 'thai_town_inspection_v2_9_83stores';
+        const ROSTER_STORAGE_KEY = 'thai_town_engineer_roster_v2_9';
+        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_9';
         const PREV_STORAGE_KEYS = [
+            'thai_town_inspection_v2_8_83stores',
             'thai_town_inspection_v2_7_83stores',
             'thai_town_inspection_v2_6_83stores',
             'thai_town_inspection_v2_5_83stores'
@@ -878,7 +900,7 @@
         };
 
         // ==========================================
-        // 手機版分頁切換控制
+        // 手機版分頁切換與次要管理員選單控制
         // ==========================================
         window.switchMobileTab = function(tabName) {
             const mapPanel = document.getElementById('map-panel');
@@ -904,6 +926,26 @@
                 btnList.className = 'flex items-center justify-center gap-2 text-xs font-extrabold text-white bg-emerald-600 transition cursor-pointer';
                 btnMap.className = 'flex items-center justify-center gap-2 text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer';
             }
+        };
+
+        window.toggleMobileAdminMenu = function(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('mobile-admin-dropdown');
+            if (menu) menu.classList.toggle('hidden');
+        };
+
+        window.closeMobileAdminMenu = function() {
+            const menu = document.getElementById('mobile-admin-dropdown');
+            if (menu) menu.classList.add('hidden');
+        };
+
+        window.triggerCsvImport = function() {
+            if (!isAdminMode) {
+                openAdminLoginModal();
+                return;
+            }
+            const inputImport = document.getElementById('input-import-csv');
+            if (inputImport) inputImport.click();
         };
 
         let isMobileStatsCollapsed = false;
@@ -1154,6 +1196,20 @@
             }
         }
 
+        // 當雲端回傳密碼驗證錯誤時，自動鎖定回唯讀模式並提示紅底警告
+        function handleCloudAuthFailure(errorMsg) {
+            const msg = String(errorMsg || '');
+            if (msg.includes('密碼') || msg.includes('驗證失敗')) {
+                isAdminMode = false;
+                adminPassword = '';
+                sessionStorage.removeItem(ADMIN_PWD_SESSION_KEY);
+                updateAdminUI();
+                showToast('雲端密碼已變更或驗證失效，已自動鎖定回唯讀模式，請重新解鎖！', false);
+                return true;
+            }
+            return false;
+        }
+
         // 管理員單店即時寫入 Google 試算表（POST 優先 + GET 自動備援雙通道）
         async function pushSingleStoreToCloud(store) {
             if (!isAdminMode || !adminPassword) return;
@@ -1183,6 +1239,10 @@
             } catch (e) {}
 
             if (!json || !json.success) {
+                if (json && handleCloudAuthFailure(json.error)) {
+                    setSyncIndicator('warn', '密碼已失效（唯讀鎖定）');
+                    return;
+                }
                 try {
                     const qs = new URLSearchParams({
                         action: 'updateOne',
@@ -1208,6 +1268,10 @@
                 const engNote = store.engineers ? `（👷 ${store.engineers}）` : '';
                 showToast(`${store.id} ${store.name}${engNote} 已同步儲存至雲端！`, true);
             } else {
+                if (json && handleCloudAuthFailure(json.error)) {
+                    setSyncIndicator('warn', '密碼已失效（唯讀鎖定）');
+                    return;
+                }
                 setSyncIndicator('warn', '雲端寫入遭拒');
                 showToast(`雲端同步失敗：${(json && json.error) || '請確認網路或部署版本'}`, false);
             }
@@ -1364,6 +1428,10 @@
                     }
                     return true;
                 } else {
+                    if (json && handleCloudAuthFailure(json.error)) {
+                        setSyncIndicator('warn', '密碼已失效（唯讀鎖定）');
+                        return false;
+                    }
                     setSyncIndicator('warn', '雲端整批同步失敗');
                     showToast(`雲端寫入失敗：${(json && json.error) || '回傳筆數異常'}`, false);
                     return false;
@@ -1411,13 +1479,26 @@
         let districtFilter = 'ALL';
         let searchQuery = '';
 
+        window.handleAdminToggleClick = function() {
+            window.closeMobileAdminMenu();
+            if (isAdminMode) {
+                isAdminMode = false;
+                adminPassword = '';
+                sessionStorage.removeItem(ADMIN_PWD_SESSION_KEY);
+                updateAdminUI();
+                showToast('已切換回工程師唯讀模式。', true);
+            } else {
+                openAdminLoginModal();
+            }
+        };
+
         function updateAdminUI() {
             const btnAdmin = document.getElementById('btn-admin-toggle');
+            const btnAdminMobile = document.getElementById('btn-admin-toggle-mobile');
+            const btnMobileMore = document.getElementById('btn-mobile-admin-more');
             const btnRoster = document.getElementById('btn-roster-manage');
             const btnChangePwd = document.getElementById('btn-change-pwd');
             const adminFileActions = document.getElementById('admin-file-actions');
-            const desktopToolbar = document.getElementById('desktop-admin-toolbar');
-            const mobileInlineBtns = document.querySelectorAll('.mobile-readonly-inline');
 
             if (btnAdmin) {
                 if (isAdminMode) {
@@ -1430,22 +1511,25 @@
                     btnAdmin.title = '工程師唯讀檢視模式（點擊輸入密碼解鎖編輯）';
                 }
             }
+
+            if (btnAdminMobile) {
+                if (isAdminMode) {
+                    btnAdminMobile.innerHTML = '🔓';
+                    btnAdminMobile.className = 'px-2 h-7 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center border border-amber-400 shadow-xs transition cursor-pointer';
+                    btnAdminMobile.title = '目前已解鎖管理員（點擊鎖定回唯讀）';
+                } else {
+                    btnAdminMobile.innerHTML = '🔒';
+                    btnAdminMobile.className = 'px-2 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold flex items-center justify-center border border-amber-500/40 transition cursor-pointer';
+                    btnAdminMobile.title = '點擊輸入密碼解鎖管理員';
+                }
+            }
+
+            if (btnMobileMore) btnMobileMore.classList.toggle('hidden', !isAdminMode);
+            if (!isAdminMode) window.closeMobileAdminMenu();
+
             if (btnRoster) btnRoster.classList.toggle('hidden', !isAdminMode);
             if (btnChangePwd) btnChangePwd.classList.toggle('hidden', !isAdminMode);
             if (adminFileActions) adminFileActions.classList.toggle('hidden', !isAdminMode);
-
-            if (desktopToolbar) {
-                if (isAdminMode) {
-                    desktopToolbar.classList.remove('hidden');
-                    desktopToolbar.classList.add('flex');
-                } else {
-                    desktopToolbar.classList.add('hidden', 'md:flex');
-                    desktopToolbar.classList.remove('flex');
-                }
-            }
-            mobileInlineBtns.forEach(el => {
-                el.classList.toggle('hidden', isAdminMode);
-            });
 
             renderAll();
             refreshOpenPopup();
@@ -1614,6 +1698,14 @@
 
             // 若 POST 受限，自動切換 GET 通道寫入
             if (!json || !json.success) {
+                if (json && handleCloudAuthFailure(json.error)) {
+                    closeRosterModal();
+                    if (btnSave) {
+                        btnSave.disabled = false;
+                        btnSave.textContent = '儲存並同步雲端';
+                    }
+                    return;
+                }
                 try {
                     const qs = new URLSearchParams({
                         action: 'updateRoster',
@@ -1630,6 +1722,13 @@
             if (json && json.success) {
                 showToast(`工程師人員名單已更新並同步至雲端（共 ${engineerRoster.length} 人）！`, true);
             } else {
+                if (json && handleCloudAuthFailure(json.error)) {
+                    if (btnSave) {
+                        btnSave.disabled = false;
+                        btnSave.textContent = '儲存並同步雲端';
+                    }
+                    return;
+                }
                 showToast(`人員名單寫入失敗：${(json && json.error) || '請確認 Apps Script 已發布最新新版本'}`, false);
             }
 
@@ -1737,6 +1836,7 @@
 
             // 若 POST 受限，自動切換 GET 通道寫入
             if (!json || !json.success) {
+                if (json && handleCloudAuthFailure(json.error)) return;
                 try {
                     const qs = new URLSearchParams({
                         action: 'updateCoords',
@@ -1756,12 +1856,13 @@
             if (json && json.success) {
                 showToast(`${store.id} ${store.name} 新座標已套用並同步寫入雲端！`, true);
             } else {
+                if (json && handleCloudAuthFailure(json.error)) return;
                 showToast(`${store.id} 新座標已套用，雲端同步失敗：${(json && json.error) || '請確認部署版本'}`, false);
             }
         };
 
         // ==========================================
-        // 變更管理員密碼視窗控制
+        // 變更管理員密碼視窗控制（POST 優先 + GET 自動備援 + 自動同步登入狀態）
         // ==========================================
         function openChangePwdModal() {
             if (!isAdminMode) {
@@ -1820,30 +1921,59 @@
             errEl.classList.add('hidden');
 
             try {
-                const query = new URLSearchParams({
-                    action: 'changePassword',
-                    pwd: oldPwd,
-                    newPwd: newPwd,
-                    _t: String(Date.now())
-                });
-                const res = await fetch(`${CLOUD_API_URL}?${query.toString()}`, {
-                    method: 'GET',
-                    redirect: 'follow'
-                });
-                const json = await res.json();
+                let json = null;
+                // 1. 優先走 POST 通道避免密碼暴露於 URL
+                try {
+                    const resPost = await fetch(CLOUD_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'changePassword',
+                            pwd: oldPwd,
+                            newPwd: newPwd
+                        }),
+                        redirect: 'follow'
+                    });
+                    json = await resPost.json();
+                } catch (postErr) {}
+
+                // 2. 若 POST 因舊版部署或跨域限制未成功，自動切換 GET 通道備援
+                if (!json || !json.success) {
+                    const isAuthWrong = json && json.error && json.error.includes('舊密碼');
+                    if (!isAuthWrong) {
+                        const query = new URLSearchParams({
+                            action: 'changePassword',
+                            pwd: oldPwd,
+                            newPwd: newPwd,
+                            _t: String(Date.now())
+                        });
+                        const resGet = await fetch(`${CLOUD_API_URL}?${query.toString()}`, {
+                            method: 'GET',
+                            redirect: 'follow'
+                        });
+                        json = await resGet.json();
+                    }
+                }
+
                 if (json && json.success) {
+                    // 改密碼成功後立即同步更新記憶體與 sessionStorage 中的登入憑證
                     adminPassword = newPwd;
+                    isAdminMode = true;
                     sessionStorage.setItem(ADMIN_PWD_SESSION_KEY, newPwd);
+                    updateAdminUI();
                     closeChangePwdModal();
-                    showToast('雲端管理員密碼已成功更新！', true);
+                    showToast('雲端管理員密碼已成功更新並同步目前登入狀態！', true);
                 } else {
-                    errEl.textContent = (json && json.error) ? json.error : '舊密碼驗證錯誤，無法變更密碼。';
+                    const failReason = (json && json.error) ? json.error : '舊密碼驗證錯誤，無法變更密碼。';
+                    errEl.textContent = failReason;
                     errEl.classList.remove('hidden');
+                    showToast(`密碼變更失敗：${failReason}`, false);
                 }
             } catch (err) {
                 console.error('變更密碼失敗:', err);
                 errEl.textContent = '連線至雲端伺服器失敗，請稍後再試。';
                 errEl.classList.remove('hidden');
+                showToast('密碼變更失敗：連線至雲端伺服器逾時或異常。', false);
             } finally {
                 btnSubmit.disabled = false;
                 btnSubmit.textContent = '確認更新密碼';
@@ -1971,7 +2101,7 @@
         };
 
         // ==========================================
-        // 9. 建立單店 DivIcon（方案 A：今日排程於店號外懸浮全名氣泡 + 四向即時防重疊）
+        // 9. 建立單店 DivIcon（今日排程於店號外懸浮全名氣泡 + 四向即時防重疊）
         // ==========================================
         function createStoreDivIcon(store, statusMeta, isSelected) {
             const pulseClass = statusMeta.key === 'TODAY' ? 'today-pulse' : '';
@@ -2034,7 +2164,6 @@
                 if (dir === 'pos-left') {
                     return { left: item.x - 26 - item.w, right: item.x - 26, top: item.y - 14 - item.h / 2, bottom: item.y - 14 + item.h / 2 };
                 }
-                // pos-top
                 return { left: item.x - item.w / 2, right: item.x + item.w / 2, top: item.y - 36 - item.h, bottom: item.y - 36 };
             }
 
@@ -2470,9 +2599,6 @@
                 const isSelected = store.id === selectedStoreId;
                 const fullName = `${store.id} ${store.name}`;
 
-                // 精簡版滑鼠懸停提示：
-                // - 今日排程：僅顯示店名（因店號與工程師已顯示於氣泡）
-                // - 其他狀態：顯示店名＋執行工程師（不重複顯示店號）
                 const hoverText = statusMeta.key === 'TODAY'
                     ? store.name
                     : (store.engineers ? `${store.name}（👷 ${store.engineers}）` : store.name);
@@ -2500,7 +2626,6 @@
 
                 markersMap[store.id] = marker;
 
-                // 左側清單卡片（保持清爽無多餘人員區塊，節省高度）
                 const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
                 const card = document.createElement('div');
                 card.id = `store-card-${store.id}`;
@@ -2569,7 +2694,6 @@
                 listContainer.appendChild(card);
             });
 
-            // 每次標記掛載後立即執行四向防重疊檢測
             resolveSpeechBubbleCollisions();
         }
 
@@ -2707,7 +2831,7 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.8_${TODAY_STR}.csv`);
+            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.9_${TODAY_STR}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -3114,6 +3238,7 @@
 
             document.addEventListener('click', () => {
                 window.closeCustomCalendar();
+                window.closeMobileAdminMenu();
             });
 
             const btnFit = document.getElementById('btn-fit-bounds');
@@ -3127,17 +3252,7 @@
 
             const btnAdmin = document.getElementById('btn-admin-toggle');
             if (btnAdmin) {
-                btnAdmin.addEventListener('click', () => {
-                    if (isAdminMode) {
-                        isAdminMode = false;
-                        adminPassword = '';
-                        sessionStorage.removeItem(ADMIN_PWD_SESSION_KEY);
-                        updateAdminUI();
-                        showToast('已切換回工程師唯讀模式。', true);
-                    } else {
-                        openAdminLoginModal();
-                    }
-                });
+                btnAdmin.addEventListener('click', () => window.handleAdminToggleClick());
             }
 
             const btnCloseModal = document.getElementById('btn-close-admin-modal');
@@ -3213,13 +3328,7 @@
             const btnImport = document.getElementById('btn-import-csv');
             const inputImport = document.getElementById('input-import-csv');
             if (btnImport && inputImport) {
-                btnImport.addEventListener('click', () => {
-                    if (!isAdminMode) {
-                        openAdminLoginModal();
-                        return;
-                    }
-                    inputImport.click();
-                });
+                btnImport.addEventListener('click', () => window.triggerCsvImport());
                 inputImport.addEventListener('change', (e) => {
                     const file = e.target.files && e.target.files[0];
                     if (file) importProgressCSV(file);
