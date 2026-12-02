@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>瓦城年度巡檢戰情地圖 v2.7｜年度巡檢進度系統</title>
+    <title>瓦城年度巡檢戰情地圖 v2.8｜年度巡檢進度與派工系統</title>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 載入 Leaflet 1.9.4 標準 CDN -->
@@ -56,7 +56,7 @@
             }
         }
 
-        /* 桌面版 (>= 768px)：左側邊欄 415px，右側滿版地圖 100dvh（維持原架構不變） */
+        /* 桌面版 (>= 768px)：左側邊欄 415px，右側滿版地圖 100dvh */
         @media (min-width: 768px) {
             .app-shell {
                 flex-direction: row;
@@ -93,6 +93,12 @@
             border: none;
         }
 
+        .store-marker-anchor {
+            position: relative;
+            width: 0;
+            height: 0;
+        }
+
         .store-badge {
             display: inline-flex;
             align-items: center;
@@ -110,24 +116,6 @@
             transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
             cursor: pointer;
             position: relative;
-        }
-
-        /* 滑鼠懸停時的「店號 + 店名」浮動提示框樣式 */
-        .leaflet-tooltip.store-hover-tooltip {
-            background-color: rgba(15, 23, 42, 0.95);
-            color: #ffffff;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 5px 10px;
-            font-family: 'Inter', 'Noto Sans TC', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.3);
-            white-space: nowrap;
-        }
-
-        .leaflet-tooltip-top.store-hover-tooltip::before {
-            border-top-color: rgba(15, 23, 42, 0.95);
         }
 
         /* 標記底部箭頭指標 */
@@ -175,6 +163,111 @@
             z-index: 1000 !important;
         }
 
+        /* 方案 A：今日排程外部全名微型氣泡對話框（支援四向自動防重疊） */
+        .engineer-speech-bubble {
+            position: absolute;
+            background-color: rgba(15, 23, 42, 0.96);
+            color: #FDE68A;
+            border: 1.5px solid #F59E0B;
+            border-radius: 9999px;
+            padding: 2px 9px;
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.42);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 920;
+            line-height: 1.35;
+            letter-spacing: 0.01em;
+        }
+
+        /* 第 1 順位（預設）：正下方（小三角朝上指向店號） */
+        .engineer-speech-bubble.pos-bottom {
+            top: 7px;
+            left: 0;
+            transform: translateX(-50%);
+        }
+        .engineer-speech-bubble.pos-bottom::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 0 5px 5px 5px;
+            border-style: solid;
+            border-color: transparent transparent #F59E0B transparent;
+        }
+
+        /* 第 2 順位：正右方（小三角朝左指向店號） */
+        .engineer-speech-bubble.pos-right {
+            top: -14px;
+            left: 26px;
+            transform: translateY(-50%);
+        }
+        .engineer-speech-bubble.pos-right::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -6px;
+            transform: translateY(-50%);
+            border-width: 5px 5px 5px 0;
+            border-style: solid;
+            border-color: transparent #F59E0B transparent transparent;
+        }
+
+        /* 第 3 順位：正左方（小三角朝右指向店號） */
+        .engineer-speech-bubble.pos-left {
+            top: -14px;
+            right: 26px;
+            transform: translateY(-50%);
+        }
+        .engineer-speech-bubble.pos-left::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: -6px;
+            transform: translateY(-50%);
+            border-width: 5px 0 5px 5px;
+            border-style: solid;
+            border-color: transparent transparent transparent #F59E0B;
+        }
+
+        /* 第 4 順位：正上方（懸浮於店號頂端之上，絕不遮擋店號） */
+        .engineer-speech-bubble.pos-top {
+            top: -36px;
+            left: 0;
+            transform: translate(-50%, -100%);
+        }
+        .engineer-speech-bubble.pos-top::before {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 5px 5px 0 5px;
+            border-style: solid;
+            border-color: #F59E0B transparent transparent transparent;
+        }
+
+        /* 滑鼠懸停時的浮動提示框樣式 */
+        .leaflet-tooltip.store-hover-tooltip {
+            background-color: rgba(15, 23, 42, 0.95);
+            color: #ffffff;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.3);
+            white-space: nowrap;
+        }
+
+        .leaflet-tooltip-top.store-hover-tooltip::before {
+            border-top-color: rgba(15, 23, 42, 0.95);
+        }
+
         /* Leaflet 彈出視窗美化 */
         .leaflet-popup-content-wrapper {
             border-radius: 14px;
@@ -186,7 +279,7 @@
 
         .leaflet-popup-content {
             margin: 0;
-            width: 300px !important;
+            width: 308px !important;
         }
 
         .leaflet-container a.leaflet-popup-close-button {
@@ -207,7 +300,7 @@
             color: #ffffff;
         }
 
-        /* 覆寫 Leaflet 預設 .leaflet-container a 連結藍色，確保小圖卡導航按鈕文字為純白色 */
+        /* 覆寫 Leaflet 預設連結藍色，確保導航按鈕文字為純白色 */
         .leaflet-container a.gmaps-nav-btn,
         .leaflet-container a.gmaps-nav-btn:hover,
         .leaflet-container a.gmaps-nav-btn:visited {
@@ -236,12 +329,11 @@
     <div class="app-shell">
         <!-- 左側（手機版：統計與清單分頁）：戰情統計儀表板與門店進度清單 -->
         <aside id="sidebar-panel" class="sidebar-wrapper shadow-xl mobile-view-hidden">
-            <!-- 1. 頂部標題列與系統基準日（電腦版維持原雙層排版；手機版支援精簡並排與一鍵收合統計區） -->
+            <!-- 1. 頂部標題列與系統基準日 -->
             <div id="sidebar-header" class="p-2.5 md:p-3 bg-slate-900 text-white shrink-0 border-b border-slate-800 space-y-1.5 md:space-y-2">
-                <!-- 第一排：品牌 LOGO + 完整標題 + 今日基準日（手機唯讀模式右側並排小圖示按鈕） -->
+                <!-- 第一排：品牌 LOGO + 完整標題 + 今日基準日 -->
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0 flex-1">
-                        <!-- 瓦城官方品牌識別 LOGO（正紅底色 + 白色圓潤筆觸「瓦城 THAI TOWN」） -->
                         <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-[#D90B17] border border-red-400/40 flex items-center justify-center shrink-0 shadow-md overflow-hidden" title="瓦城 THAI TOWN">
                             <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 100 100" class="w-full h-full">
                                 <rect width="100" height="100" fill="#D90B17"/>
@@ -264,14 +356,14 @@
                             </svg>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.7</h1>
+                            <h1 class="text-[13px] md:text-[14px] font-extrabold tracking-tight leading-snug text-white truncate">瓦城年度巡檢戰情地圖 v2.8</h1>
                             <p id="today-date-label" class="text-[10.5px] md:text-[11px] text-slate-300 font-mono leading-tight mt-0.5 truncate">今日基準：載入中...</p>
                         </div>
                     </div>
 
-                    <!-- 手機版專屬右側精簡控制鈕（唯讀時顯示 🔄/🔒 小圖示並排 + 收合統計鈕；電腦版自動隱藏） -->
+                    <!-- 手機版專屬右側精簡控制鈕 -->
                     <div class="flex md:hidden items-center gap-1 shrink-0">
-                        <button type="button" id="btn-sync-cloud-mobile" onclick="fetchCloudProgress(false)" class="mobile-readonly-inline w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs flex items-center justify-center border border-slate-700 transition cursor-pointer" title="從雲端重新同步">
+                        <button type="button" id="btn-sync-cloud-mobile" onclick="fetchCloudProgress(false, false)" class="mobile-readonly-inline w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs flex items-center justify-center border border-slate-700 transition cursor-pointer" title="從雲端重新同步">
                             🔄
                         </button>
                         <button type="button" id="btn-admin-toggle-mobile" onclick="openAdminLoginModal()" class="mobile-readonly-inline w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs flex items-center justify-center border border-amber-500/40 transition cursor-pointer" title="解鎖管理員權限">
@@ -283,35 +375,37 @@
                     </div>
                 </div>
 
-                <!-- 第二排：功能操作按鈕列（電腦版永遠顯示；手機版僅在管理員解鎖後展開，唯讀時隱藏以節省高度） -->
-                <div id="desktop-admin-toolbar" class="hidden md:flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-800/90">
-                    <!-- 左側操作群組 -->
-                    <div class="flex items-center gap-1.5 flex-wrap">
+                <!-- 第二排：功能操作按鈕列 -->
+                <div id="desktop-admin-toolbar" class="hidden md:flex items-center justify-between gap-1 pt-1.5 border-t border-slate-800/90">
+                    <div class="flex items-center gap-1 flex-wrap">
                         <button id="btn-sync-cloud" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-semibold border border-slate-700 transition cursor-pointer" title="從雲端試算表重新抓回最新進度">
                             🔄 同步
                         </button>
-                        <button id="btn-admin-toggle" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-amber-500/40 transition cursor-pointer" title="工程師唯讀模式／點擊解鎖管理員編輯">
+                        <button id="btn-admin-toggle" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-amber-500/40 transition cursor-pointer" title="工程師唯讀模式／點擊解鎖管理員編輯">
                             🔒 唯讀
                         </button>
-                        <button id="btn-change-pwd" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-semibold border border-amber-500/40 transition cursor-pointer" title="變更雲端管理員密碼">
+                        <button id="btn-roster-manage" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 text-[11px] font-bold border border-amber-500/40 transition cursor-pointer" title="管理固定班底工程師名單">
+                            👷 人員
+                        </button>
+                        <button id="btn-change-pwd" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-600 transition cursor-pointer" title="變更雲端管理員密碼">
                             🔑 改密碼
                         </button>
                     </div>
-                    <!-- 右側檔案群組（僅管理員解鎖後顯示，靠右排列：匯入、匯出） -->
-                    <div id="admin-file-actions" class="hidden flex items-center gap-1.5 shrink-0">
+                    <!-- 右側檔案群組（僅管理員解鎖後顯示） -->
+                    <div id="admin-file-actions" class="hidden flex items-center gap-1 shrink-0">
                         <input type="file" id="input-import-csv" accept=".csv" class="hidden" />
-                        <button id="btn-import-csv" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-semibold border border-emerald-500/60 transition cursor-pointer" title="匯入進度 CSV 並同步寫入雲端">
+                        <button id="btn-import-csv" class="px-2 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-semibold border border-emerald-500/60 transition cursor-pointer" title="匯入進度 CSV 並同步寫入雲端">
                             匯入
                         </button>
-                        <button id="btn-export-csv" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition cursor-pointer" title="匯出目前進度 CSV 報表">
+                        <button id="btn-export-csv" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition cursor-pointer" title="匯出目前進度 CSV 報表">
                             匯出
                         </button>
                     </div>
                 </div>
 
-                <!-- 手機版可收合統計區塊（包含精簡進度摘要 + 四色統計卡；電腦版永遠完整展開不收合） -->
+                <!-- 手機版可收合統計區塊 -->
                 <div id="mobile-collapsible-stats" class="space-y-2">
-                    <!-- 2A. 手機版專屬單行精簡進度摘要條（md:hidden，省下約 105px 高度） -->
+                    <!-- 2A. 手機版專屬單行精簡進度摘要條 -->
                     <div id="mobile-compact-progress" class="md:hidden px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 space-y-1.5">
                         <div class="flex items-center justify-between text-[11px]">
                             <span id="mobile-stat-complete" class="font-bold text-emerald-400 font-mono">已完成 0% (0/83)</span>
@@ -325,9 +419,8 @@
                         </div>
                     </div>
 
-                    <!-- 2B. 電腦版完整雙軌進度率統計條（hidden md:block，維持電腦版 100% 原樣） -->
+                    <!-- 2B. 電腦版完整雙軌進度率統計條 -->
                     <div class="hidden md:block mt-2.5 p-2.5 rounded-xl bg-slate-800/85 border border-slate-700/80 space-y-2">
-                        <!-- 上方色條：已完成狀態（已登錄 + 已完成，依實際佔比等比例顯示） -->
                         <div id="group-complete-box" class="cursor-pointer rounded-lg p-1.5 -m-1 hover:bg-slate-700/50 transition" title="點擊在地圖上篩選所有已達成門店">
                             <div class="flex justify-between items-center text-[11px] mb-1">
                                 <span class="text-slate-200 font-bold">已完成進度（已登錄 ＋ 已完成）</span>
@@ -345,7 +438,6 @@
 
                         <div class="border-t border-slate-700/70"></div>
 
-                        <!-- 下方色條：未完成狀態（未排程 + 今日排程，依實際佔比等比例顯示） -->
                         <div id="group-incomplete-box" class="cursor-pointer rounded-lg p-1.5 -m-1 hover:bg-slate-700/50 transition" title="點擊在地圖上篩選所有待完成門店">
                             <div class="flex justify-between items-center text-[11px] mb-1">
                                 <span class="text-slate-200 font-bold">未完成進度（未排程 ＋ 今日排程）</span>
@@ -391,10 +483,10 @@
                     </div>
                 </div>
 
-                <!-- 4. 搜尋框與行政區下拉篩選（永遠固定顯示，方便工程師隨時找店） -->
+                <!-- 4. 搜尋框（支援店號、店名、工程師）與行政區下拉篩選 -->
                 <div class="grid grid-cols-5 gap-1.5">
                     <div class="col-span-3 relative">
-                        <input id="search-input" type="text" placeholder="搜尋店號或店名..."
+                        <input id="search-input" type="text" placeholder="搜尋店號、店名或工程師..."
                                class="w-full pl-7 pr-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500" />
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-400 absolute left-2 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -405,7 +497,7 @@
                     </select>
                 </div>
 
-                <!-- 5. 品牌快速篩選膠囊列（永遠固定顯示） -->
+                <!-- 5. 品牌快速篩選膠囊列 -->
                 <div id="brand-filter-bar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                     <!-- 由 JavaScript 動態生成 -->
                 </div>
@@ -422,7 +514,7 @@
                 <!-- 由 JavaScript 動態生成 -->
             </div>
 
-            <!-- 底部圖資、雲端同步狀態與系統即時通知列（原位顯示不跳動） -->
+            <!-- 底部圖資、雲端同步狀態與系統即時通知列 -->
             <div id="bottom-status-bar" class="px-3.5 py-2 bg-white border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between shrink-0 transition-colors">
                 <div id="bottom-default-view" class="w-full flex items-center justify-between gap-2">
                     <span class="truncate">底圖：NLSC 臺灣通用電子地圖</span>
@@ -449,18 +541,18 @@
                 <span>總覽篩選門店</span>
             </button>
 
-            <!-- 地圖左下方：四色燈號圖例懸浮卡（定位於右側地圖區域內，絕不遮擋左側門店清單） -->
+            <!-- 地圖左下方：四色燈號圖例懸浮卡 -->
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 absolute bottom-3 left-3 z-[1000] bg-white/95 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-md border border-slate-200 text-[11px] text-slate-700 max-w-[calc(100%-24px)]">
                 <span class="font-bold text-slate-800">燈號圖例：</span>
                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#64748B]"></span>未排程</span>
-                <span class="flex items-center gap-1 font-bold text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>今日排程</span>
+                <span class="flex items-center gap-1 font-bold text-amber-700"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>今日排程(氣泡顯示派工)</span>
                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>已完成</span>
                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#2563EB]"></span>已線上登錄</span>
             </div>
         </main>
     </div>
 
-    <!-- 手機版專屬底部雙分頁切換列（電腦版自動隱藏，不影響電腦版版面） -->
+    <!-- 手機版專屬底部雙分頁切換列 -->
     <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 left-0 right-0 h-[56px] bg-slate-900 border-t border-slate-700 z-[1500] grid grid-cols-2 shadow-2xl">
         <button id="tab-mobile-map" onclick="switchMobileTab('MAP')" class="flex items-center justify-center gap-2 text-xs font-extrabold text-white bg-emerald-600 transition cursor-pointer">
             <span class="text-base">🗺️</span>
@@ -484,7 +576,7 @@
             </div>
             <div class="p-4 space-y-3">
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    工程師預設為<b class="text-slate-800">唯讀檢視模式</b>。輸入管理員密碼並經雲端驗證通過後，即可解鎖排程設定、完工切換與雲端同步功能。
+                    工程師預設為<b class="text-slate-800">唯讀檢視模式</b>。輸入管理員密碼並經雲端驗證通過後，即可解鎖排程派工、人員名單管理與座標校準功能。
                 </p>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-700 mb-1">管理員密碼</label>
@@ -499,6 +591,92 @@
                     <button id="btn-submit-admin" class="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                         驗證並解鎖
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 工程師人員名單管理視窗 (Modal) -->
+    <div id="roster-modal" class="hidden fixed inset-0 z-[2000] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">👷</span>
+                    <h2 class="text-sm font-extrabold">工程師人員名單管理</h2>
+                </div>
+                <button id="btn-close-roster-modal" class="text-slate-400 hover:text-white text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    設定常駐工程師名單（同步儲存至雲端試算表），排程指派時可直接快速複選，亦支援臨時支援人員手動輸入。
+                </p>
+
+                <!-- 新增固定班底輸入列 -->
+                <div class="flex items-center gap-1.5">
+                    <input id="new-roster-name-input" type="text" placeholder="輸入工程師全名（如：王小明）"
+                           class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-amber-500" />
+                    <button type="button" id="btn-add-roster-member" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition cursor-pointer">
+                        ＋ 新增
+                    </button>
+                </div>
+
+                <!-- 目前固定班底標籤列表 -->
+                <div>
+                    <div class="text-[11px] font-bold text-slate-700 mb-1.5">目前常駐名單（點擊 ✕ 可移除）：</div>
+                    <div id="roster-tags-container" class="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 min-h-[54px]">
+                        <!-- 由 JS 動態渲染 -->
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <button type="button" id="btn-reset-default-roster" class="text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer">
+                        還原預設 6 人名單
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-cancel-roster" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+                            取消
+                        </button>
+                        <button type="button" id="btn-save-roster" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                            儲存並同步雲端
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 單店座標校準視窗 (Modal) -->
+    <div id="coords-modal" class="hidden fixed inset-0 z-[2100] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xs overflow-hidden">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-base">📍</span>
+                    <h2 id="coords-modal-title" class="text-sm font-extrabold truncate">校準門店座標</h2>
+                </div>
+                <button type="button" onclick="closeCoordsModal()" class="text-slate-400 hover:text-white text-sm cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    若地圖氣泡位置與實際建物有偏移，可於 Google Maps 右鍵複製經緯度（格式：<code class="bg-slate-100 px-1 rounded">25.04325, 121.46745</code>）貼入下方套用。
+                </p>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Google Maps 經緯度（緯度, 經度）</label>
+                    <input id="coords-latlng-input" type="text" placeholder="25.04325, 121.46745"
+                           class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-emerald-500" />
+                </div>
+                <p id="coords-modal-error" class="hidden text-[11px] font-bold text-rose-600"></p>
+                <div class="flex items-center justify-between pt-1">
+                    <button type="button" onclick="resetStoreDefaultCoords()" class="text-[11px] text-slate-500 hover:text-slate-800 underline cursor-pointer">
+                        還原預設座標
+                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="closeCoordsModal()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+                            取消
+                        </button>
+                        <button type="button" onclick="applyStoreCustomCoords()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                            套用座標
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -546,29 +724,31 @@
         </div>
     </div>
 
-    <!-- 自訂彈出式月曆視窗（取代兩處原生 input[type=date]，支援左右切換月份與底部「清除／今天」） -->
-    <div id="custom-calendar-popover" class="hidden fixed z-[2500] w-[264px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 select-none" onclick="event.stopPropagation()">
+    <!-- 自訂彈出式月曆＋執行工程師複選派工視窗 -->
+    <div id="custom-calendar-popover" class="hidden fixed z-[2500] w-[296px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 select-none" onclick="event.stopPropagation()">
         <!-- 最頂部標題與關閉 X 按鈕 -->
         <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
-            <span class="text-[11px] font-bold text-slate-500">選擇巡檢／完成日期</span>
-            <button type="button" onclick="closeCustomCalendar()" class="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-xs font-bold transition cursor-pointer" title="關閉日曆">
+            <span id="cal-popover-store-title" class="text-[11px] font-extrabold text-slate-800 truncate pr-2">設定排程日期與執行工程師</span>
+            <button type="button" onclick="closeCustomCalendar()" class="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-xs font-bold transition shrink-0 cursor-pointer" title="關閉">
                 ✕
             </button>
         </div>
+
         <!-- 頂部：左箭頭 | 年月置中 | 右箭頭 -->
-        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-100">
-            <button type="button" id="cal-prev-month" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold flex items-center justify-center transition cursor-pointer" title="上一個月">
+        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
+            <button type="button" id="cal-prev-month" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold flex items-center justify-center text-xs transition cursor-pointer" title="上一個月">
                 ◀
             </button>
-            <div id="cal-month-title" class="text-sm font-extrabold text-slate-900 tracking-wide text-center">
-                2026年 11月
+            <div id="cal-month-title" class="text-xs font-extrabold text-slate-900 tracking-wide text-center">
+                2026年 12月
             </div>
-            <button type="button" id="cal-next-month" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold flex items-center justify-center transition cursor-pointer" title="下一個月">
+            <button type="button" id="cal-next-month" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-extrabold flex items-center justify-center text-xs transition cursor-pointer" title="下一個月">
                 ▶
             </button>
         </div>
+
         <!-- 星期標頭 -->
-        <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-1">
+        <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 mb-1">
             <span class="text-rose-500">日</span>
             <span>一</span>
             <span>二</span>
@@ -577,17 +757,59 @@
             <span>五</span>
             <span class="text-emerald-600">六</span>
         </div>
+
         <!-- 日期格子 -->
         <div id="cal-days-grid" class="grid grid-cols-7 gap-1 text-center text-xs">
             <!-- 由 JS 動態渲染 -->
         </div>
-        <!-- 底部快捷列：清除 / 今天 -->
-        <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-100 text-xs">
-            <button type="button" id="cal-btn-clear" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 font-bold transition cursor-pointer">
-                清除
+
+        <!-- 日期快捷列：清除日期 / 設為今天 -->
+        <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 text-[11px]">
+            <button type="button" id="cal-btn-clear" class="px-2 py-0.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 font-bold transition cursor-pointer">
+                清除日期
             </button>
-            <button type="button" id="cal-btn-today" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-extrabold shadow-xs transition cursor-pointer">
+            <span id="cal-selected-date-preview" class="font-mono font-bold text-slate-600">未選日期</span>
+            <button type="button" id="cal-btn-today" class="px-2.5 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold transition cursor-pointer">
                 今天
+            </button>
+        </div>
+
+        <!-- 執行工程師複選區（常駐人員膠囊 + 臨時支援人員手動輸入） -->
+        <div class="mt-2.5 pt-2 border-t border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-slate-800">👷 執行工程師（可複選）</span>
+                <button type="button" onclick="clearDraftEngineers()" class="text-[10px] text-slate-400 hover:text-rose-600 underline cursor-pointer">
+                    清空人員
+                </button>
+            </div>
+
+            <!-- 常駐人員快速複選膠囊 -->
+            <div id="cal-roster-pills" class="flex flex-wrap gap-1">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+
+            <!-- 手動輸入臨時支援人員 -->
+            <div class="flex items-center gap-1">
+                <input id="cal-temp-engineer-input" type="text" placeholder="輸入臨時支援人員姓名..."
+                       class="flex-1 px-2 py-1 rounded-lg border border-slate-300 text-[11px] focus:outline-none focus:border-amber-500" />
+                <button type="button" onclick="addTempDraftEngineer()" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                    ＋加入
+                </button>
+            </div>
+
+            <!-- 目前已勾選人員預覽 -->
+            <div id="cal-assigned-preview" class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-bold truncate">
+                已指派：尚未選擇人員
+            </div>
+        </div>
+
+        <!-- 底部操作按鈕：取消 / 確認派工（批次送出雲端） -->
+        <div class="flex items-center justify-end gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeCustomCalendar()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+                取消
+            </button>
+            <button type="button" id="cal-btn-confirm-save" onclick="confirmCustomCalendarSave()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+                確認派工
             </button>
         </div>
     </div>
@@ -607,19 +829,16 @@
         const TODAY_STR = getLocalTodayString();
         const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzxfyeptRFJ9eCXhRmmJl1OhuGbFCp4JXxkBX1nZRg3_OKBWkeGMdpfpRuyjEP-UNdN/exec';
 
-        const STORAGE_KEY = 'thai_town_inspection_v2_7_83stores';
-        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_7';
+        const STORAGE_KEY = 'thai_town_inspection_v2_8_83stores';
+        const ROSTER_STORAGE_KEY = 'thai_town_engineer_roster_v2_8';
+        const ADMIN_PWD_SESSION_KEY = 'thai_town_admin_pwd_v2_8';
         const PREV_STORAGE_KEYS = [
+            'thai_town_inspection_v2_7_83stores',
             'thai_town_inspection_v2_6_83stores',
-            'thai_town_inspection_v2_5_83stores',
-            'thai_town_inspection_v2_4_83stores',
-            'thai_town_inspection_v2_3_83stores',
-            'thai_town_inspection_v2_2_83stores',
-            'thai_town_inspection_v2_1_83stores',
-            'thai_town_inspection_v2_0_83stores',
-            'thai_town_inspection_v1_9_83stores'
+            'thai_town_inspection_v2_5_83stores'
         ];
         const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
+        const DEFAULT_ENGINEER_ROSTER = ['林靖洋', '藍偉桀', '鍾崧右', '蔡永鵬', '吳祖旭', '杜成偉'];
 
         let adminPassword = sessionStorage.getItem(ADMIN_PWD_SESSION_KEY) || '';
         let isAdminMode = Boolean(adminPassword);
@@ -659,7 +878,7 @@
         };
 
         // ==========================================
-        // 手機版分頁切換控制（不影響桌面版架構）
+        // 手機版分頁切換控制
         // ==========================================
         window.switchMobileTab = function(tabName) {
             const mapPanel = document.getElementById('map-panel');
@@ -674,7 +893,10 @@
                 btnMap.className = 'flex items-center justify-center gap-2 text-xs font-extrabold text-white bg-emerald-600 transition cursor-pointer';
                 btnList.className = 'flex items-center justify-center gap-2 text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer';
                 if (map) {
-                    setTimeout(() => map.invalidateSize(), 60);
+                    setTimeout(() => {
+                        map.invalidateSize();
+                        resolveSpeechBubbleCollisions();
+                    }, 60);
                 }
             } else {
                 sidebarPanel.classList.remove('mobile-view-hidden');
@@ -684,7 +906,6 @@
             }
         };
 
-        // 手機版統計區收合／展開控制（僅在 < 768px 生效，完全不影響電腦版）
         let isMobileStatsCollapsed = false;
         window.setMobileStatsCollapsed = function(collapsed) {
             if (window.innerWidth >= 768) return;
@@ -709,143 +930,143 @@
         };
 
         // ==========================================
-        // 3. 北區完整 83 間門店清冊
+        // 3. 北區完整 83 間門店清冊（已全面依據實際建物門牌校準座標）
         // ==========================================
         const DEFAULT_STORES = [
             // --- 台北市 · 士林區 (4間) ---
-            { id: '032', name: '1010湘天母店', brand: '1010湘', city: '北市', district: '士林區', mall: '新光三越', lat: 25.11160, lng: 121.53140, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市士林區天母東路68號A館7樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
-            { id: '093', name: '大心天母三越店', brand: '大心', city: '北市', district: '士林區', mall: '新光三越', lat: 25.11185, lng: 121.53185, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市士林區忠誠路二段200號B館3樓', hours: ['11:00–14:30, 16:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:30–14:30, 17:00–21:30', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00'] },
-            { id: '017', name: '瓦城天母三越店', brand: '瓦城', city: '北市', district: '士林區', mall: '新光三越', lat: 25.11135, lng: 121.53105, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市士林區天母東路68號7樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
-            { id: '028', name: '非常泰天母SOGO店', brand: '非常泰', city: '北市', district: '士林區', mall: '遠東SOGO', lat: 25.10550, lng: 121.52500, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市士林區中山北路六段77號8樓', hours: ['11:30–22:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
+            { id: '032', name: '1010湘天母店', brand: '1010湘', city: '北市', district: '士林區', mall: '新光三越', lat: 25.11175, lng: 121.53135, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市士林區天母東路68號A館7樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
+            { id: '093', name: '大心天母三越店', brand: '大心', city: '北市', district: '士林區', mall: '新光三越', lat: 25.11195, lng: 121.53185, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市士林區忠誠路二段200號B館3樓', hours: ['11:00–14:30, 16:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:30–14:30, 17:00–21:30', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00'] },
+            { id: '017', name: '瓦城天母三越店', brand: '瓦城', city: '北市', district: '士林區', mall: '新光三越', lat: 25.11145, lng: 121.53105, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市士林區天母東路68號7樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
+            { id: '028', name: '非常泰天母SOGO店', brand: '非常泰', city: '北市', district: '士林區', mall: '遠東SOGO', lat: 25.10525, lng: 121.52485, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市士林區中山北路六段77號8樓', hours: ['11:30–22:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
 
             // --- 台北市 · 大安區 (2間) ---
-            { id: '015', name: '瓦城安和店', brand: '瓦城', city: '北市', district: '大安區', mall: '獨立店', lat: 25.03380, lng: 121.55260, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市大安區安和路二段133號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: 'D004', name: '樂子瑞安創始店', brand: '樂子', city: '北市', district: '大安區', mall: '獨立店', lat: 25.02890, lng: 121.54250, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市大安區瑞安街145號', hours: ['08:00–21:00', '09:00–21:00', '09:00–21:00', '09:00–21:00', '09:00–21:00', '09:00–21:00', '08:00–21:00'] },
+            { id: '015', name: '瓦城安和店', brand: '瓦城', city: '北市', district: '大安區', mall: '獨立店', lat: 25.02865, lng: 121.55225, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市大安區安和路二段133號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: 'D004', name: '樂子瑞安創始店', brand: '樂子', city: '北市', district: '大安區', mall: '獨立店', lat: 25.02895, lng: 121.54255, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市大安區瑞安街145號', hours: ['08:00–21:00', '09:00–21:00', '09:00–21:00', '09:00–21:00', '09:00–21:00', '09:00–21:00', '08:00–21:00'] },
 
             // --- 台北市 · 中山區 (6間) ---
-            { id: '175', name: 'YABI南西誠品店', brand: 'YABI', city: '北市', district: '中山區', mall: '誠品', lat: 25.05280, lng: 121.52040, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', address: '臺北市中山區南京西路14號2樓', hours: ['11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–22:00'] },
-            { id: '096', name: '大心南西店', brand: '大心', city: '北市', district: '中山區', mall: '誠品', lat: 25.05250, lng: 121.52080, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', address: '臺北市中山區南京西路14號B1', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:30', '11:00–22:30'] },
-            { id: '027', name: '瓦城南西店', brand: '瓦城', city: '北市', district: '中山區', mall: '新光三越', lat: 25.05270, lng: 121.52180, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', address: '臺北市中山區南京西路12號8樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '016', name: '瓦城美麗華店', brand: '瓦城', city: '北市', district: '中山區', mall: '美麗華百樂園', lat: 25.08330, lng: 121.55720, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市中山區敬業三路20號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '148', name: '時時香美麗華店', brand: '時時香', city: '北市', district: '中山區', mall: '美麗華百樂園', lat: 25.08365, lng: 121.55765, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市中山區敬業三路20號5樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '177', name: '無限廚房中山店', brand: '無限廚房', city: '北市', district: '中山區', mall: '獨立店', lat: 25.05750, lng: 121.52550, scheduledDate: '2026-11-30', manualStatus: 'UNSCHEDULED', address: '臺北市中山區吉林路20號1樓', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00'] },
+            { id: '175', name: 'YABI南西誠品店', brand: 'YABI', city: '北市', district: '中山區', mall: '誠品', lat: 25.05265, lng: 121.52045, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中山區南京西路14號2樓', hours: ['11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–22:00'] },
+            { id: '096', name: '大心南西店', brand: '大心', city: '北市', district: '中山區', mall: '誠品', lat: 25.05245, lng: 121.52080, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中山區南京西路14號B1', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:30', '11:00–22:30'] },
+            { id: '027', name: '瓦城南西店', brand: '瓦城', city: '北市', district: '中山區', mall: '新光三越', lat: 25.05275, lng: 121.52175, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中山區南京西路12號8樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '016', name: '瓦城美麗華店', brand: '瓦城', city: '北市', district: '中山區', mall: '美麗華百樂園', lat: 25.08335, lng: 121.55725, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中山區敬業三路20號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '148', name: '時時香美麗華店', brand: '時時香', city: '北市', district: '中山區', mall: '美麗華百樂園', lat: 25.08365, lng: 121.55765, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中山區敬業三路20號5樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '177', name: '無限廚房中山店', brand: '無限廚房', city: '北市', district: '中山區', mall: '獨立店', lat: 25.04985, lng: 121.53055, scheduledDate: '2026-11-30', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中山區吉林路20號1樓', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00'] },
 
             // --- 台北市 · 中正區 (4間) ---
-            { id: '085', name: '大心微風店', brand: '大心', city: '北市', district: '中正區', mall: '微風廣場', lat: 25.04810, lng: 121.51730, scheduledDate: '2026-11-30', manualStatus: 'UNSCHEDULED', address: '臺北市中正區北平西路3號2樓', hours: ['10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30'] },
-            { id: '067', name: '瓦城台北三越站前店', brand: '瓦城', city: '北市', district: '中正區', mall: '新光三越', lat: 25.04620, lng: 121.51520, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市中正區忠孝西路一段66號12樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '128', name: '瓦城EXPRESS台北微風車站店', brand: '瓦城EXPRESS', city: '北市', district: '中正區', mall: '微風廣場', lat: 25.04780, lng: 121.51690, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市中正區北平西路3號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '194', name: '瓦城兩廳院店', brand: '瓦城', city: '北市', district: '中正區', mall: '獨立店', lat: 25.03650, lng: 121.51860, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '臺北市中正區愛國東路24號1樓', hours: ['11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00'] },
+            { id: '085', name: '大心微風店', brand: '大心', city: '北市', district: '中正區', mall: '微風廣場', lat: 25.04805, lng: 121.51725, scheduledDate: '2026-11-30', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中正區北平西路3號2樓', hours: ['10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30', '10:00–21:30'] },
+            { id: '067', name: '瓦城台北三越站前店', brand: '瓦城', city: '北市', district: '中正區', mall: '新光三越', lat: 25.04625, lng: 121.51525, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中正區忠孝西路一段66號12樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '128', name: '瓦城EXPRESS台北微風車站店', brand: '瓦城EXPRESS', city: '北市', district: '中正區', mall: '微風廣場', lat: 25.04780, lng: 121.51685, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中正區北平西路3號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '194', name: '瓦城兩廳院店', brand: '瓦城', city: '北市', district: '中正區', mall: '獨立店', lat: 25.03655, lng: 121.51865, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市中正區愛國東路24號1樓', hours: ['11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00'] },
 
             // --- 台北市 · 內湖區 (3間) ---
-            { id: '048', name: '瓦城台北西湖店', brand: '瓦城', city: '北市', district: '內湖區', mall: '獨立店', lat: 25.08150, lng: 121.56750, scheduledDate: '2026-11-23', manualStatus: 'LOGGED', address: '臺北市內湖區內湖路一段246-1號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: '160', name: '瓦城內湖潤泰店', brand: '瓦城', city: '北市', district: '內湖區', mall: '潤泰 CityLink', lat: 25.08310, lng: 121.59450, scheduledDate: '2026-11-23', manualStatus: 'COMPLETED', address: '臺北市內湖區成功路四段188號2樓', hours: ['11:00–22:00', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–22:00'] },
-            { id: '174', name: '無限廚房內湖店', brand: '無限廚房', city: '北市', district: '內湖區', mall: '獨立店', lat: 25.07850, lng: 121.57500, scheduledDate: '2026-11-23', manualStatus: 'LOGGED', address: '臺北市內湖區洲子街106號', hours: ['10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30'] },
+            { id: '048', name: '瓦城台北西湖店', brand: '瓦城', city: '北市', district: '內湖區', mall: '獨立店', lat: 25.08155, lng: 121.56755, scheduledDate: '2026-11-23', manualStatus: 'LOGGED', engineers: '', address: '臺北市內湖區內湖路一段246-1號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '160', name: '瓦城內湖潤泰店', brand: '瓦城', city: '北市', district: '內湖區', mall: '潤泰 CityLink', lat: 25.08315, lng: 121.59455, scheduledDate: '2026-11-23', manualStatus: 'COMPLETED', engineers: '', address: '臺北市內湖區成功路四段188號2樓', hours: ['11:00–22:00', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–22:00'] },
+            { id: '174', name: '無限廚房內湖店', brand: '無限廚房', city: '北市', district: '內湖區', mall: '獨立店', lat: 25.07855, lng: 121.57505, scheduledDate: '2026-11-23', manualStatus: 'LOGGED', engineers: '', address: '臺北市內湖區洲子街106號', hours: ['10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30'] },
 
             // --- 台北市 · 北投區 (1間) ---
-            { id: '004', name: '瓦城天母店', brand: '瓦城', city: '北市', district: '北投區', mall: '獨立店', lat: 25.11850, lng: 121.52580, scheduledDate: '2026-11-19', manualStatus: 'LOGGED', address: '臺北市士林區天母西路111號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '004', name: '瓦城天母店', brand: '瓦城', city: '北市', district: '北投區', mall: '獨立店', lat: 25.11855, lng: 121.52585, scheduledDate: '2026-11-19', manualStatus: 'LOGGED', engineers: '', address: '臺北市士林區天母西路111號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
 
             // --- 台北市 · 松山區 (4間) ---
-            { id: '020', name: '1010湘復北店', brand: '1010湘', city: '北市', district: '松山區', mall: '獨立店', lat: 25.05780, lng: 121.54420, scheduledDate: '2026-11-16', manualStatus: 'LOGGED', address: '臺北市松山區復興北路301號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: '086', name: '大心松山機場店', brand: '大心', city: '北市', district: '松山區', mall: '松山機場', lat: 25.06370, lng: 121.55180, scheduledDate: '2026-11-16', manualStatus: 'COMPLETED', address: '臺北市松山區敦化北路340之9號2樓', hours: ['11:00–19:30', '11:00–19:30', '11:00–19:30', '11:00–19:00', '11:00–19:30', '11:00–19:30', '11:00–19:30'] },
-            { id: '100', name: '大心南京微風店', brand: '大心', city: '北市', district: '松山區', mall: '微風廣場', lat: 25.05180, lng: 121.54860, scheduledDate: '2026-11-16', manualStatus: 'COMPLETED', address: '臺北市松山區南京東路三段337號B2', hours: ['11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–22:00', '11:00–22:00', '11:00–22:00'] },
-            { id: '224', name: '瓦城復興店', brand: '瓦城', city: '北市', district: '松山區', mall: '獨立店', lat: 25.05450, lng: 121.54390, scheduledDate: '2026-11-16', manualStatus: 'COMPLETED', address: '臺北市松山區復興北路319號', hours: ['11:30–14:30, 17:30–00:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–00:00', '11:30–14:30, 17:30–00:00'] },
+            { id: '020', name: '1010湘復北店', brand: '1010湘', city: '北市', district: '松山區', mall: '獨立店', lat: 25.05785, lng: 121.54425, scheduledDate: '2026-11-16', manualStatus: 'LOGGED', engineers: '', address: '臺北市松山區復興北路301號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '086', name: '大心松山機場店', brand: '大心', city: '北市', district: '松山區', mall: '松山機場', lat: 25.06375, lng: 121.55185, scheduledDate: '2026-11-16', manualStatus: 'COMPLETED', engineers: '', address: '臺北市松山區敦化北路340之9號2樓', hours: ['11:00–19:30', '11:00–19:30', '11:00–19:30', '11:00–19:00', '11:00–19:30', '11:00–19:30', '11:00–19:30'] },
+            { id: '100', name: '大心南京微風店', brand: '大心', city: '北市', district: '松山區', mall: '微風廣場', lat: 25.05185, lng: 121.54865, scheduledDate: '2026-11-16', manualStatus: 'COMPLETED', engineers: '', address: '臺北市松山區南京東路三段337號B2', hours: ['11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–22:00', '11:00–22:00', '11:00–22:00'] },
+            { id: '224', name: '瓦城復興店', brand: '瓦城', city: '北市', district: '松山區', mall: '獨立店', lat: 25.05745, lng: 121.54415, scheduledDate: '2026-11-16', manualStatus: 'COMPLETED', engineers: '', address: '臺北市松山區復興北路319號', hours: ['11:30–14:30, 17:30–00:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–22:00', '11:30–14:30, 17:30–00:00', '11:30–14:30, 17:30–00:00'] },
 
             // --- 台北市 · 信義區 (12間) ---
-            { id: '165', name: '1010湘湘食堂信義遠百店', brand: '1010湘食堂', city: '北市', district: '信義區', mall: '遠東百貨', lat: 25.03690, lng: 121.56780, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', address: '臺北市信義區松仁路58號4樓', hours: ['11:00–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–22:00', '11:00–22:00'] },
-            { id: '217', name: '1010湘 DREAM PLAZA店', brand: '1010湘', city: '北市', district: '信義區', mall: '統一時代百貨', lat: 25.04050, lng: 121.56510, scheduledDate: '2026-11-04', manualStatus: 'LOGGED', address: '臺北市信義區松高路11號4樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '204', name: 'SHANN SHANN 台北三越信義店', brand: 'SHANN SHANN', city: '北市', district: '信義區', mall: '新光三越', lat: 25.03840, lng: 121.56720, scheduledDate: '2026-11-18', manualStatus: 'LOGGED', address: '臺北市信義區松壽路9號6樓', hours: ['11:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–21:00'] },
-            { id: '216', name: 'YABI DREAM PLAZA店', brand: 'YABI', city: '北市', district: '信義區', mall: '統一時代百貨', lat: 25.04020, lng: 121.56555, scheduledDate: '2026-11-04', manualStatus: 'LOGGED', address: '臺北市信義區松高路11號4樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '072', name: '大心統一時代店', brand: '大心', city: '北市', district: '信義區', mall: '統一時代百貨', lat: 25.04075, lng: 121.56575, scheduledDate: '2026-11-04', manualStatus: 'LOGGED', address: '臺北市信義區忠孝東路五段8號B2', hours: ['07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00'] },
-            { id: '078', name: '大心威秀店', brand: '大心', city: '北市', district: '信義區', mall: '威秀影城', lat: 25.03550, lng: 121.56700, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', address: '臺北市信義區松壽路20號', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
-            { id: '014', name: '瓦城信義店', brand: '瓦城', city: '北市', district: '信義區', mall: '新光三越', lat: 25.03610, lng: 121.56650, scheduledDate: '2026-11-18', manualStatus: 'LOGGED', address: '臺北市信義區松壽路9號7樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '058', name: '瓦城松山車站店', brand: '瓦城', city: '北市', district: '信義區', mall: '潤泰 CityLink', lat: 25.04930, lng: 121.57820, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', address: '臺北市信義區松山路11號2樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '139', name: '瓦城微風南山店', brand: '瓦城', city: '北市', district: '信義區', mall: '微風廣場', lat: 25.03420, lng: 121.56610, scheduledDate: '2026-11-18', manualStatus: 'COMPLETED', address: '臺北市信義區松智路17號6樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '152', name: '瓦城信義微風店', brand: '瓦城', city: '北市', district: '信義區', mall: '微風廣場', lat: 25.03940, lng: 121.56680, scheduledDate: '2026-11-03', manualStatus: 'LOGGED', address: '臺北市信義區忠孝東路五段68號B1', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '140', name: '時時香微風南山店', brand: '時時香', city: '北市', district: '信義區', mall: '微風廣場', lat: 25.03395, lng: 121.56650, scheduledDate: '2026-11-18', manualStatus: 'COMPLETED', address: '臺北市信義區松智路17號6樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '178', name: '時時香松山車站店', brand: '時時香', city: '北市', district: '信義區', mall: '潤泰 CityLink', lat: 25.04905, lng: 121.57865, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', address: '臺北市信義區松山路11號2樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '165', name: '1010湘湘食堂信義遠百店', brand: '1010湘食堂', city: '北市', district: '信義區', mall: '遠東百貨', lat: 25.03695, lng: 121.56785, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松仁路58號4樓', hours: ['11:00–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–21:30', '11:00–15:00, 16:30–22:00', '11:00–22:00'] },
+            { id: '217', name: '1010湘 DREAM PLAZA店', brand: '1010湘', city: '北市', district: '信義區', mall: '統一時代百貨', lat: 25.04055, lng: 121.56515, scheduledDate: '2026-11-04', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松高路11號4樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '204', name: 'SHANN SHANN 台北三越信義店', brand: 'SHANN SHANN', city: '北市', district: '信義區', mall: '新光三越', lat: 25.03725, lng: 121.56735, scheduledDate: '2026-11-18', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松壽路9號6樓', hours: ['11:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–21:00'] },
+            { id: '216', name: 'YABI DREAM PLAZA店', brand: 'YABI', city: '北市', district: '信義區', mall: '統一時代百貨', lat: 25.04025, lng: 121.56555, scheduledDate: '2026-11-04', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松高路11號4樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '072', name: '大心統一時代店', brand: '大心', city: '北市', district: '信義區', mall: '統一時代百貨', lat: 25.04075, lng: 121.56575, scheduledDate: '2026-11-04', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區忠孝東路五段8號B2', hours: ['07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00', '07:30–10:30, 11:00–21:00'] },
+            { id: '078', name: '大心威秀店', brand: '大心', city: '北市', district: '信義區', mall: '威秀影城', lat: 25.03555, lng: 121.56705, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松壽路20號', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
+            { id: '014', name: '瓦城信義店', brand: '瓦城', city: '北市', district: '信義區', mall: '新光三越', lat: 25.03695, lng: 121.56715, scheduledDate: '2026-11-18', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松壽路9號7樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '058', name: '瓦城松山車站店', brand: '瓦城', city: '北市', district: '信義區', mall: '潤泰 CityLink', lat: 25.04935, lng: 121.57825, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松山路11號2樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '139', name: '瓦城微風南山店', brand: '瓦城', city: '北市', district: '信義區', mall: '微風廣場', lat: 25.03425, lng: 121.56615, scheduledDate: '2026-11-18', manualStatus: 'COMPLETED', engineers: '', address: '臺北市信義區松智路17號6樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '152', name: '瓦城信義微風店', brand: '瓦城', city: '北市', district: '信義區', mall: '微風廣場', lat: 25.03915, lng: 121.56685, scheduledDate: '2026-11-03', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區忠孝東路五段68號B1', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '140', name: '時時香微風南山店', brand: '時時香', city: '北市', district: '信義區', mall: '微風廣場', lat: 25.03395, lng: 121.56655, scheduledDate: '2026-11-18', manualStatus: 'COMPLETED', engineers: '', address: '臺北市信義區松智路17號6樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '178', name: '時時香松山車站店', brand: '時時香', city: '北市', district: '信義區', mall: '潤泰 CityLink', lat: 25.04905, lng: 121.57865, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', engineers: '', address: '臺北市信義區松山路11號2樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
 
             // --- 台北市 · 南港區 (5間) ---
-            { id: '080', name: '1010湘南港店', brand: '1010湘', city: '北市', district: '南港區', mall: '中信金融園區', lat: 25.05935, lng: 121.61525, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', address: '臺北市南港區經貿二路186-1號C棟', hours: ['11:00–15:00, 17:00–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:00–15:00, 17:00–21:30'] },
-            { id: '083', name: '瓦城南港車站店', brand: '瓦城', city: '北市', district: '南港區', mall: '潤泰 CityLink', lat: 25.05315, lng: 121.60715, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', address: '臺北市南港區忠孝東路七段369號C1棟8樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–21:30'] },
-            { id: '081', name: '非常泰南港中信店', brand: '非常泰', city: '北市', district: '南港區', mall: '中信金融園區', lat: 25.05885, lng: 121.61475, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', address: '臺北市南港區經貿二路186-1號1樓C棟', hours: ['11:00–15:00, 17:00–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:00–15:00, 17:00–21:30'] },
-            { id: '167', name: '時時香南港車站店', brand: '時時香', city: '北市', district: '南港區', mall: '潤泰 CityLink', lat: 25.05285, lng: 121.60755, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', address: '臺北市南港區忠孝東路七段369號C棟9樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–21:30'] },
-            { id: 'D002', name: '樂子南港中信店', brand: '樂子', city: '北市', district: '南港區', mall: '中信金融園區', lat: 25.05910, lng: 121.61585, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', address: '臺北市南港區經貿二路166號A棟2樓', hours: ['10:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '10:00–21:00'] },
+            { id: '080', name: '1010湘南港店', brand: '1010湘', city: '北市', district: '南港區', mall: '中信金融園區', lat: 25.05935, lng: 121.61525, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', engineers: '', address: '臺北市南港區經貿二路186-1號C棟', hours: ['11:00–15:00, 17:00–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:00–15:00, 17:00–21:30'] },
+            { id: '083', name: '瓦城南港車站店', brand: '瓦城', city: '北市', district: '南港區', mall: '潤泰 CityLink', lat: 25.05315, lng: 121.60715, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', engineers: '', address: '臺北市南港區忠孝東路七段369號C1棟8樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–21:30'] },
+            { id: '081', name: '非常泰南港中信店', brand: '非常泰', city: '北市', district: '南港區', mall: '中信金融園區', lat: 25.05885, lng: 121.61475, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', engineers: '', address: '臺北市南港區經貿二路186-1號1樓C棟', hours: ['11:00–15:00, 17:00–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:00–15:00, 17:00–21:30'] },
+            { id: '167', name: '時時香南港車站店', brand: '時時香', city: '北市', district: '南港區', mall: '潤泰 CityLink', lat: 25.05285, lng: 121.60755, scheduledDate: '2026-11-20', manualStatus: 'LOGGED', engineers: '', address: '臺北市南港區忠孝東路七段369號C棟9樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–21:30'] },
+            { id: 'D002', name: '樂子南港中信店', brand: '樂子', city: '北市', district: '南港區', mall: '中信金融園區', lat: 25.05915, lng: 121.61585, scheduledDate: '2026-12-01', manualStatus: 'UNSCHEDULED', engineers: '', address: '臺北市南港區經貿二路166號A棟2樓', hours: ['10:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '10:00–21:00'] },
 
             // --- 宜蘭縣 · 宜蘭市 (2間) ---
-            { id: '071', name: '瓦城宜蘭新月店', brand: '瓦城', city: '宜蘭', district: '宜蘭市', mall: '新月廣場', lat: 24.75440, lng: 121.74980, scheduledDate: '2026-11-19', manualStatus: 'LOGGED', address: '宜蘭縣宜蘭市民權路二段38巷6號4樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '191', name: '時時香宜蘭新月店', brand: '時時香', city: '宜蘭', district: '宜蘭市', mall: '新月廣場', lat: 24.75470, lng: 121.75030, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', address: '宜蘭縣宜蘭市民權路二段38巷6號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
+            { id: '071', name: '瓦城宜蘭新月店', brand: '瓦城', city: '宜蘭', district: '宜蘭市', mall: '新月廣場', lat: 24.75445, lng: 121.74985, scheduledDate: '2026-11-19', manualStatus: 'LOGGED', engineers: '', address: '宜蘭縣宜蘭市民權路二段38巷6號4樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '191', name: '時時香宜蘭新月店', brand: '時時香', city: '宜蘭', district: '宜蘭市', mall: '新月廣場', lat: 24.75475, lng: 121.75035, scheduledDate: '2026-11-17', manualStatus: 'LOGGED', engineers: '', address: '宜蘭縣宜蘭市民權路二段38巷6號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–22:00'] },
 
             // --- 桃園市 · 中壢區 (8間) ---
-            { id: '211', name: 'BOBO中壢大江店', brand: 'BOBO', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00160, lng: 121.22880, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', address: '桃園市中壢區中園路二段509號GBF', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:30', '11:00–22:30'] },
-            { id: '130', name: '大心內壢康達盛通店', brand: '大心', city: '桃園', district: '中壢區', mall: '家樂福', lat: 24.97230, lng: 121.25350, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', address: '桃園市中壢區中華路一段450號1樓', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
-            { id: '212', name: '大心MARKET中壢大江店', brand: '大心MARKET', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00195, lng: 121.22925, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', address: '桃園市中壢區中園路二段501號GBF', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:30', '11:00–22:30'] },
-            { id: '023', name: '瓦城中壢SOGO店', brand: '瓦城', city: '桃園', district: '中壢區', mall: '遠東SOGO', lat: 24.96280, lng: 121.22480, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市中壢區元化路357號8樓', hours: ['11:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–21:00'] },
-            { id: '025', name: '瓦城中壢大江店', brand: '瓦城', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00125, lng: 121.22845, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', address: '桃園市中壢區中園路二段501號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:30', '11:00–22:00'] },
-            { id: '162', name: '瓦城桃園新光影城店', brand: '瓦城', city: '桃園', district: '中壢區', mall: '新光影城', lat: 25.01650, lng: 121.21320, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市中壢區春德路107號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–22:00'] },
-            { id: '171', name: '時時香中壢大江店', brand: '時時香', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00145, lng: 121.22950, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', address: '桃園市中壢區中園路二段501號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:30', '11:00–22:30'] },
-            { id: '192', name: '時時香華泰名品城店', brand: '時時香', city: '桃園', district: '中壢區', mall: '華泰名品城', lat: 25.01480, lng: 121.21410, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市中壢區春德路189號一期3樓', hours: ['11:00–22:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–22:00'] },
+            { id: '211', name: 'BOBO中壢大江店', brand: 'BOBO', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00165, lng: 121.22885, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', engineers: '', address: '桃園市中壢區中園路二段509號GBF', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:30', '11:00–22:30'] },
+            { id: '130', name: '大心內壢康達盛通店', brand: '大心', city: '桃園', district: '中壢區', mall: '家樂福', lat: 24.97235, lng: 121.25355, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', engineers: '', address: '桃園市中壢區中華路一段450號1樓', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
+            { id: '212', name: '大心MARKET中壢大江店', brand: '大心MARKET', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00195, lng: 121.22925, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', engineers: '', address: '桃園市中壢區中園路二段501號GBF', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:30', '11:00–22:30'] },
+            { id: '023', name: '瓦城中壢SOGO店', brand: '瓦城', city: '桃園', district: '中壢區', mall: '遠東SOGO', lat: 24.96285, lng: 121.22485, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市中壢區元化路357號8樓', hours: ['11:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–14:30, 17:00–21:00', '11:00–21:00'] },
+            { id: '025', name: '瓦城中壢大江店', brand: '瓦城', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00125, lng: 121.22845, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', engineers: '', address: '桃園市中壢區中園路二段501號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:30', '11:00–22:00'] },
+            { id: '162', name: '瓦城桃園新光影城店', brand: '瓦城', city: '桃園', district: '中壢區', mall: '新光影城', lat: 25.01655, lng: 121.21325, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市中壢區春德路107號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–22:00'] },
+            { id: '171', name: '時時香中壢大江店', brand: '時時香', city: '桃園', district: '中壢區', mall: '大江購物中心', lat: 25.00145, lng: 121.22955, scheduledDate: '2026-11-26', manualStatus: 'COMPLETED', engineers: '', address: '桃園市中壢區中園路二段501號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:30', '11:00–22:30'] },
+            { id: '192', name: '時時香華泰名品城店', brand: '時時香', city: '桃園', district: '中壢區', mall: '華泰名品城', lat: 25.01485, lng: 121.21415, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市中壢區春德路189號一期3樓', hours: ['11:00–22:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–22:00'] },
 
             // --- 桃園市 · 桃園區 (3間) ---
-            { id: '029', name: '瓦城桃園三越店', brand: '瓦城', city: '桃園', district: '桃園區', mall: '新光三越', lat: 25.00230, lng: 121.31450, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市桃園區中正路19號10樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '084', name: '瓦城桃園中正店', brand: '瓦城', city: '桃園', district: '桃園區', mall: '獨立店', lat: 25.01680, lng: 121.30050, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市桃園區南平路370號2樓', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: '203', name: '時時香桃園三越站前店', brand: '時時香', city: '桃園', district: '桃園區', mall: '新光三越', lat: 24.99010, lng: 121.31320, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市桃園區中正路19號10樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '029', name: '瓦城桃園三越店', brand: '瓦城', city: '桃園', district: '桃園區', mall: '新光三越', lat: 24.99015, lng: 121.31325, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市桃園區中正路19號10樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '084', name: '瓦城桃園中正店', brand: '瓦城', city: '桃園', district: '桃園區', mall: '獨立店', lat: 25.01685, lng: 121.30055, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市桃園區南平路370號2樓', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '203', name: '時時香桃園三越站前店', brand: '時時香', city: '桃園', district: '桃園區', mall: '新光三越', lat: 24.99045, lng: 121.31355, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市桃園區中正路19號10樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
 
             // --- 桃園市 · 龜山區 (2間) ---
-            { id: '151', name: '瓦城桃園環球A8店', brand: '瓦城', city: '桃園', district: '龜山區', mall: '環球購物中心', lat: 25.06040, lng: 121.36980, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市龜山區復興一路8號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: 'D007', name: '樂子桃園環球A8店', brand: '樂子', city: '桃園', district: '龜山區', mall: '環球購物中心', lat: 25.06075, lng: 121.37025, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市龜山區復興一路8號1樓', hours: ['10:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '10:00–22:00'] },
+            { id: '151', name: '瓦城桃園環球A8店', brand: '瓦城', city: '桃園', district: '龜山區', mall: '環球購物中心', lat: 25.06045, lng: 121.36985, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市龜山區復興一路8號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: 'D007', name: '樂子桃園環球A8店', brand: '樂子', city: '桃園', district: '龜山區', mall: '環球購物中心', lat: 25.06075, lng: 121.37025, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市龜山區復興一路8號1樓', hours: ['10:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '10:00–22:00'] },
 
             // --- 桃園市 · 蘆竹區 (1間) ---
-            { id: '156', name: '瓦城桃園台茂店', brand: '瓦城', city: '桃園', district: '蘆竹區', mall: '台茂購物中心', lat: 25.05310, lng: 121.28760, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '桃園市蘆竹區南崁路一段112號6樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '156', name: '瓦城桃園台茂店', brand: '瓦城', city: '桃園', district: '蘆竹區', mall: '台茂購物中心', lat: 25.05315, lng: 121.28765, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '桃園市蘆竹區南崁路一段112號6樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
 
             // --- 新北市 · 三重區 (2間) ---
-            { id: '126', name: '瓦城三重康達盛通店', brand: '瓦城EXPRESS', city: '新北', district: '三重區', mall: '家樂福', lat: 25.05480, lng: 121.47180, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市三重區重新路五段654號', hours: ['11:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–21:30'] },
-            { id: '219', name: '瓦城三重潤泰店', brand: '瓦城', city: '新北', district: '三重區', mall: '潤泰 CityLink', lat: 25.06250, lng: 121.48450, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市三重區捷運路62號2樓', hours: ['11:00–21:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–21:00'] },
+            { id: '126', name: '瓦城三重康達盛通店', brand: '瓦城EXPRESS', city: '新北', district: '三重區', mall: '家樂福', lat: 25.04325, lng: 121.46745, scheduledDate: '2026-12-02', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市三重區重新路五段654號', hours: ['11:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–21:30'] },
+            { id: '219', name: '瓦城三重潤泰店', brand: '瓦城', city: '新北', district: '三重區', mall: '潤泰 CityLink', lat: 25.06025, lng: 121.48485, scheduledDate: '2026-12-02', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市三重區捷運路62號2樓', hours: ['11:00–21:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–21:00'] },
 
             // --- 新北市 · 中和區 (7間) ---
-            { id: '131', name: '1010湘中和建一店', brand: '1010湘', city: '新北', district: '中和區', mall: '獨立店', lat: 24.99980, lng: 121.48780, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', address: '新北市中和區建一路162號', hours: ['11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00'] },
-            { id: '122', name: '大心EXPRESS中和建一店', brand: '大心EXPRESS', city: '新北', district: '中和區', mall: '獨立店', lat: 24.99950, lng: 121.48820, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', address: '新北市中和區建一路172號', hours: ['11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30'] },
-            { id: '163', name: '大心中和環球店', brand: '大心', city: '新北', district: '中和區', mall: '環球購物中心', lat: 25.00670, lng: 121.47430, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市中和區中山路三段122號B2', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
-            { id: '018', name: '瓦城環球店', brand: '瓦城', city: '新北', district: '中和區', mall: '環球購物中心', lat: 25.00635, lng: 121.47395, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市中和區中山路三段122號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '060', name: '瓦城中和建一店', brand: '瓦城', city: '新北', district: '中和區', mall: '獨立店', lat: 25.00010, lng: 121.48750, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', address: '新北市中和區建一路179號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: '146', name: '時時香中和環球店', brand: '時時香', city: '新北', district: '中和區', mall: '環球購物中心', lat: 25.00655, lng: 121.47475, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市中和區中山路三段122號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '176', name: '無限廚房中和店', brand: '無限廚房', city: '新北', district: '中和區', mall: '獨立店', lat: 24.99935, lng: 121.48735, scheduledDate: '2026-11-24', manualStatus: 'COMPLETED', address: '新北市中和區建一路178號1樓', hours: ['10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30'] },
+            { id: '131', name: '1010湘中和建一店', brand: '1010湘', city: '新北', district: '中和區', mall: '獨立店', lat: 24.99985, lng: 121.48785, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', engineers: '', address: '新北市中和區建一路162號', hours: ['11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00', '11:30–14:30, 17:30–21:00'] },
+            { id: '122', name: '大心EXPRESS中和建一店', brand: '大心EXPRESS', city: '新北', district: '中和區', mall: '獨立店', lat: 24.99955, lng: 121.48825, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', engineers: '', address: '新北市中和區建一路172號', hours: ['11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30', '11:30–15:00, 17:00–20:30'] },
+            { id: '163', name: '大心中和環球店', brand: '大心', city: '新北', district: '中和區', mall: '環球購物中心', lat: 25.00675, lng: 121.47435, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市中和區中山路三段122號B2', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
+            { id: '018', name: '瓦城環球店', brand: '瓦城', city: '新北', district: '中和區', mall: '環球購物中心', lat: 25.00635, lng: 121.47395, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市中和區中山路三段122號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '060', name: '瓦城中和建一店', brand: '瓦城', city: '新北', district: '中和區', mall: '獨立店', lat: 25.00015, lng: 121.48755, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', engineers: '', address: '新北市中和區建一路179號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '146', name: '時時香中和環球店', brand: '時時香', city: '新北', district: '中和區', mall: '環球購物中心', lat: 25.00655, lng: 121.47475, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市中和區中山路三段122號4樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '176', name: '無限廚房中和店', brand: '無限廚房', city: '新北', district: '中和區', mall: '獨立店', lat: 24.99935, lng: 121.48735, scheduledDate: '2026-11-24', manualStatus: 'COMPLETED', engineers: '', address: '新北市中和區建一路178號1樓', hours: ['10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30', '10:30–20:30'] },
 
             // --- 新北市 · 永和區 (1間) ---
-            { id: '043', name: '瓦城永和店', brand: '瓦城', city: '新北', district: '永和區', mall: '獨立店', lat: 25.01250, lng: 121.51520, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', address: '新北市永和區永和路二段116號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '043', name: '瓦城永和店', brand: '瓦城', city: '新北', district: '永和區', mall: '獨立店', lat: 25.01255, lng: 121.51525, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', engineers: '', address: '新北市永和區永和路二段116號', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
 
             // --- 新北市 · 汐止區 (1間) ---
-            { id: '205', name: '雙品牌汐止店', brand: '瓦城聯合品牌', city: '新北', district: '汐止區', mall: '遠雄購物中心', lat: 25.06180, lng: 121.64850, scheduledDate: '2026-11-24', manualStatus: 'LOGGED', address: '新北市汐止區新台五路一段99號1樓', hours: ['11:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:30', '11:00–21:30'] },
+            { id: '205', name: '雙品牌汐止店', brand: '瓦城聯合品牌', city: '新北', district: '汐止區', mall: '遠雄購物中心', lat: 25.06185, lng: 121.64855, scheduledDate: '2026-11-24', manualStatus: 'LOGGED', engineers: '', address: '新北市汐止區新台五路一段99號1樓', hours: ['11:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:00', '11:00–15:00, 17:00–21:30', '11:00–21:30'] },
 
             // --- 新北市 · 板橋區 (3間) ---
-            { id: '103', name: '1010湘新板店', brand: '1010湘', city: '新北', district: '板橋區', mall: '誠品', lat: 25.01020, lng: 121.46080, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市板橋區縣民大道二段66號2樓', hours: ['11:00–15:00, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–15:00, 17:00–22:00'] },
-            { id: '033', name: '瓦城板橋遠百店', brand: '瓦城', city: '新北', district: '板橋區', mall: '遠東百貨', lat: 25.01380, lng: 121.46650, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市板橋區中山路一段152號13樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '045', name: '非常泰板橋大遠百店', brand: '非常泰', city: '新北', district: '板橋區', mall: '遠東百貨', lat: 25.01350, lng: 121.46695, scheduledDate: '2026-11-24', manualStatus: 'COMPLETED', address: '新北市板橋區新站路28號9樓', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00'] },
+            { id: '103', name: '1010湘新板店', brand: '1010湘', city: '新北', district: '板橋區', mall: '誠品', lat: 25.01025, lng: 121.46085, scheduledDate: '2026-12-02', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市板橋區縣民大道二段66號2樓', hours: ['11:00–15:00, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–15:00, 17:00–22:00'] },
+            { id: '033', name: '瓦城板橋遠百店', brand: '瓦城', city: '新北', district: '板橋區', mall: '遠東百貨', lat: 25.01385, lng: 121.46665, scheduledDate: '2026-12-02', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市板橋區中山路一段152號13樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '045', name: '非常泰板橋大遠百店', brand: '非常泰', city: '新北', district: '板橋區', mall: '遠東百貨', lat: 25.01355, lng: 121.46695, scheduledDate: '2026-11-24', manualStatus: 'COMPLETED', engineers: '', address: '新北市板橋區新站路28號9樓', hours: ['11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00', '11:00–22:00'] },
 
             // --- 新北市 · 林口區 (1間) ---
-            { id: '105', name: '瓦城林口三井店', brand: '瓦城', city: '新北', district: '林口區', mall: 'MITSUI OUTLET PARK', lat: 25.07060, lng: 121.36450, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市林口區文化三路一段356號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '105', name: '瓦城林口三井店', brand: '瓦城', city: '新北', district: '林口區', mall: 'MITSUI OUTLET PARK', lat: 25.07065, lng: 121.36455, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市林口區文化三路一段356號2樓', hours: ['11:00–22:00', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
 
             // --- 新北市 · 淡水區 (1間) ---
-            { id: '220', name: '瓦城雙品牌淡水店', brand: '瓦城聯合品牌', city: '新北', district: '淡水區', mall: '大都會廣場', lat: 25.16860, lng: 121.44420, scheduledDate: '2026-11-27', manualStatus: 'UNSCHEDULED', address: '新北市淡水區中山路8號9樓', hours: ['11:00–15:00, 16:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–15:00, 16:00–21:30'] },
+            { id: '220', name: '瓦城雙品牌淡水店', brand: '瓦城聯合品牌', city: '新北', district: '淡水區', mall: '大都會廣場', lat: 25.16865, lng: 121.44425, scheduledDate: '2026-11-27', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市淡水區中山路8號9樓', hours: ['11:00–15:00, 16:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–14:30, 17:00–21:30', '11:00–15:00, 16:00–21:30'] },
 
             // --- 新北市 · 新店區 (6間) ---
-            { id: '059', name: '1010湘新店店', brand: '1010湘', city: '新北', district: '新店區', mall: '獨立店', lat: 24.97850, lng: 121.54320, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市新店區建國路257號1樓', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: '129', name: '大心新店康達盛通店', brand: '大心', city: '新北', district: '新店區', mall: '家樂福', lat: 24.97650, lng: 121.54710, scheduledDate: '2026-11-23', manualStatus: 'COMPLETED', address: '新北市新店區中興路三段1號1樓', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
-            { id: '055', name: '瓦城新店店', brand: '瓦城', city: '新北', district: '新店區', mall: '獨立店', lat: 24.97880, lng: 121.54280, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市新店區建國路268號1-2樓', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
-            { id: '195', name: '瓦城誠品新店店', brand: '瓦城', city: '新北', district: '新店區', mall: '誠品', lat: 24.97720, lng: 121.54630, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市新店區中興路三段70號3樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
-            { id: '222', name: '瓦城京站小碧潭店', brand: '瓦城', city: '新北', district: '新店區', mall: '京站時尚廣場', lat: 24.97220, lng: 121.52980, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', address: '新北市新店區中央路157號5樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–21:00'] },
-            { id: '196', name: '時時香誠品新店店', brand: '時時香', city: '新北', district: '新店區', mall: '誠品', lat: 24.97755, lng: 121.54675, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市新店區中興路三段70號3樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '059', name: '1010湘新店店', brand: '1010湘', city: '新北', district: '新店區', mall: '獨立店', lat: 24.97855, lng: 121.54325, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市新店區建國路257號1樓', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '129', name: '大心新店康達盛通店', brand: '大心', city: '新北', district: '新店區', mall: '家樂福', lat: 24.97655, lng: 121.54715, scheduledDate: '2026-11-23', manualStatus: 'COMPLETED', engineers: '', address: '新北市新店區中興路三段1號1樓', hours: ['11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00', '11:00–21:00'] },
+            { id: '055', name: '瓦城新店店', brand: '瓦城', city: '新北', district: '新店區', mall: '獨立店', lat: 24.97885, lng: 121.54285, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市新店區建國路268號1-2樓', hours: ['11:30–15:00, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–14:30, 17:30–21:30', '11:30–15:00, 17:30–21:30'] },
+            { id: '195', name: '瓦城誠品新店店', brand: '瓦城', city: '新北', district: '新店區', mall: '誠品', lat: 24.97725, lng: 121.54635, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市新店區中興路三段70號3樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
+            { id: '222', name: '瓦城京站小碧潭店', brand: '瓦城', city: '新北', district: '新店區', mall: '京站時尚廣場', lat: 24.97225, lng: 121.52985, scheduledDate: '2026-11-25', manualStatus: 'COMPLETED', engineers: '', address: '新北市新店區中央路157號5樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–21:00'] },
+            { id: '196', name: '時時香誠品新店店', brand: '時時香', city: '新北', district: '新店區', mall: '誠品', lat: 24.97755, lng: 121.54675, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市新店區中興路三段70號3樓', hours: ['11:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–21:30', '11:00–15:00, 17:00–22:00', '11:00–22:00'] },
 
             // --- 新北市 · 新莊區 (2間) ---
-            { id: '202', name: 'BOBO新莊宏匯店', brand: 'BOBO', city: '新北', district: '新莊區', mall: '宏匯廣場', lat: 25.05980, lng: 121.44950, scheduledDate: '2026-11-24', manualStatus: 'LOGGED', address: '新北市新莊區新北大道四段3號6樓', hours: ['11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–22:00', '11:00–22:00'] },
-            { id: '099', name: '瓦城新莊佳瑪店', brand: '瓦城', city: '新北', district: '新莊區', mall: '獨立店', lat: 25.04850, lng: 121.45220, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市新莊區幸福路750號2樓', hours: ['11:00–15:00, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–15:00, 17:00–22:00'] },
+            { id: '202', name: 'BOBO新莊宏匯店', brand: 'BOBO', city: '新北', district: '新莊區', mall: '宏匯廣場', lat: 25.05985, lng: 121.44955, scheduledDate: '2026-11-24', manualStatus: 'LOGGED', engineers: '', address: '新北市新莊區新北大道四段3號6樓', hours: ['11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–21:30', '11:00–22:00', '11:00–22:00'] },
+            { id: '099', name: '瓦城新莊佳瑪店', brand: '瓦城', city: '新北', district: '新莊區', mall: '獨立店', lat: 25.04945, lng: 121.45175, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市新莊區幸福路750號2樓', hours: ['11:00–15:00, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–15:00, 17:00–22:00'] },
 
             // --- 新北市 · 樹林區 (2間) ---
-            { id: '179', name: '瓦城樹林秀泰店', brand: '瓦城', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99420, lng: 121.42580, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] },
-            { id: '189', name: '時時香樹林秀泰店', brand: '時時香', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99455, lng: 121.42625, scheduledDate: '', manualStatus: 'UNSCHEDULED', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] }
+            { id: '179', name: '瓦城樹林秀泰店', brand: '瓦城', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99425, lng: 121.42585, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] },
+            { id: '189', name: '時時香樹林秀泰店', brand: '時時香', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99455, lng: 121.42625, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] }
         ];
 
         // ==========================================
-        // 4. 狀態管理：本地快取 + Google 試算表雲端雙向同步 (POST JSON 通道)
+        // 4. 狀態管理：本地快取 + Google 試算表雲端雙向同步
         // ==========================================
         function sanitizeDateString(rawDate) {
             if (!rawDate) return '';
@@ -867,6 +1088,34 @@
             return '';
         }
 
+        function sanitizeEngineersString(raw) {
+            if (!raw) return '';
+            const parts = String(raw)
+                .split(/[、,，/]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            return Array.from(new Set(parts)).join('、');
+        }
+
+        function loadLocalRoster() {
+            try {
+                const raw = localStorage.getItem(ROSTER_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [...DEFAULT_ENGINEER_ROSTER];
+        }
+
+        function saveLocalRoster(list) {
+            try {
+                localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(list));
+            } catch (e) {}
+        }
+
+        let engineerRoster = loadLocalRoster();
+
         function loadLocalFallbackState() {
             try {
                 let raw = localStorage.getItem(STORAGE_KEY);
@@ -884,10 +1133,15 @@
                 const savedMap = JSON.parse(raw);
                 return DEFAULT_STORES.map(base => {
                     if (savedMap[base.id]) {
+                        const savedLat = Number(savedMap[base.id].lat);
+                        const savedLng = Number(savedMap[base.id].lng);
                         return {
                             ...base,
+                            lat: (!isNaN(savedLat) && savedLat >= 21 && savedLat <= 26) ? savedLat : base.lat,
+                            lng: (!isNaN(savedLng) && savedLng >= 119 && savedLng <= 123) ? savedLng : base.lng,
                             scheduledDate: savedMap[base.id].scheduledDate !== undefined ? sanitizeDateString(savedMap[base.id].scheduledDate) : base.scheduledDate,
-                            manualStatus: savedMap[base.id].manualStatus || base.manualStatus || 'UNSCHEDULED'
+                            manualStatus: savedMap[base.id].manualStatus || base.manualStatus || 'UNSCHEDULED',
+                            engineers: savedMap[base.id].engineers !== undefined ? sanitizeEngineersString(savedMap[base.id].engineers) : (base.engineers || '')
                         };
                     }
                     return { ...base };
@@ -904,7 +1158,10 @@
                 storesData.forEach(s => {
                     stateMap[s.id] = {
                         scheduledDate: s.scheduledDate,
-                        manualStatus: s.manualStatus
+                        manualStatus: s.manualStatus,
+                        engineers: s.engineers || '',
+                        lat: s.lat,
+                        lng: s.lng
                     };
                 });
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(stateMap));
@@ -930,56 +1187,78 @@
             }
         }
 
-        // 從 Google 試算表抓取全隊共用進度
-        async function fetchCloudProgress(silent = false) {
+        // 從 Google 試算表抓取全隊共用進度、工程師派工、校準座標與固定班底名單
+        async function fetchCloudProgress(silent = false, fitAfterLoad = false) {
             if (!CLOUD_API_URL) return;
             setSyncIndicator('syncing', '同步雲端資料中...');
             try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 8000);
+
                 const res = await fetch(`${CLOUD_API_URL}?action=read&_t=${Date.now()}`, {
                     method: 'GET',
-                    redirect: 'follow'
+                    redirect: 'follow',
+                    signal: controller.signal
                 });
+                clearTimeout(timeoutId);
+
                 const json = await res.json();
-                if (json && json.success && json.records) {
-                    const recordKeys = Object.keys(json.records);
-                    if (recordKeys.length > 0) {
-                        storesData = DEFAULT_STORES.map(base => {
-                            const rec = json.records[base.id];
-                            if (rec) {
-                                const cleanDate = sanitizeDateString(rec.scheduledDate);
-                                const validStatuses = ['UNSCHEDULED', 'COMPLETED', 'LOGGED'];
-                                const cleanStatus = validStatuses.includes(rec.manualStatus) ? rec.manualStatus : 'UNSCHEDULED';
-                                return {
-                                    ...base,
-                                    scheduledDate: cleanDate,
-                                    manualStatus: cleanStatus
-                                };
+                if (json && json.success) {
+                    if (Array.isArray(json.roster) && json.roster.length > 0) {
+                        engineerRoster = json.roster.map(n => String(n).trim()).filter(Boolean);
+                        saveLocalRoster(engineerRoster);
+                    }
+
+                    if (json.records) {
+                        const recordKeys = Object.keys(json.records);
+                        if (recordKeys.length > 0) {
+                            storesData = DEFAULT_STORES.map(base => {
+                                const rec = json.records[base.id];
+                                if (rec) {
+                                    const cleanDate = sanitizeDateString(rec.scheduledDate);
+                                    const validStatuses = ['UNSCHEDULED', 'COMPLETED', 'LOGGED'];
+                                    const cleanStatus = validStatuses.includes(rec.manualStatus) ? rec.manualStatus : 'UNSCHEDULED';
+                                    const cleanEngineers = sanitizeEngineersString(rec.engineers || '');
+                                    const cloudLat = Number(rec.lat);
+                                    const cloudLng = Number(rec.lng);
+                                    return {
+                                        ...base,
+                                        lat: (!isNaN(cloudLat) && cloudLat >= 21 && cloudLat <= 26) ? cloudLat : base.lat,
+                                        lng: (!isNaN(cloudLng) && cloudLng >= 119 && cloudLng <= 123) ? cloudLng : base.lng,
+                                        scheduledDate: cleanDate,
+                                        manualStatus: cleanStatus,
+                                        engineers: cleanEngineers
+                                    };
+                                }
+                                return { ...base };
+                            });
+                            saveLocalCache();
+                            renderAll();
+                            if (fitAfterLoad) fitFilteredMarkers();
+                            refreshOpenPopup();
+                            const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                            setSyncIndicator('ok', `雲端已同步 ${recordKeys.length} 店 (${timeStr})`);
+                            if (!silent) showToast(`已從雲端試算表同步最新進度與派工（共 ${recordKeys.length} 店）！`, true);
+                        } else {
+                            saveLocalCache();
+                            renderAll();
+                            if (fitAfterLoad) fitFilteredMarkers();
+                            setSyncIndicator('ok', '雲端連線正常（使用基準清冊）');
+                            if (isAdminMode) {
+                                await syncAllStoresToCloud(true);
                             }
-                            return { ...base };
-                        });
-                        saveLocalCache();
-                        renderAll();
-                        refreshOpenPopup();
-                        const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
-                        setSyncIndicator('ok', `雲端已同步 ${recordKeys.length} 店 (${timeStr})`);
-                        if (!silent) showToast(`已從雲端試算表同步最新進度（共 ${recordKeys.length} 店）！`, true);
-                    } else {
-                        saveLocalCache();
-                        renderAll();
-                        setSyncIndicator('ok', '雲端連線正常（使用基準清冊）');
-                        if (isAdminMode) {
-                            await syncAllStoresToCloud(true);
                         }
                     }
                 }
             } catch (err) {
                 console.warn('讀取雲端進度失敗，切換為本地快取模式:', err);
+                renderAll();
+                if (fitAfterLoad) fitFilteredMarkers();
                 setSyncIndicator('warn', '離線快取模式');
                 if (!silent) showToast('雲端連線逾時，目前顯示本機快取進度。', false);
             }
         }
 
-        // 取得寫入雲端時的正規化狀態（若日期已過去且非已登錄，同步寫出 COMPLETED）
         function getPersistableStatus(store) {
             if (store.manualStatus === 'LOGGED') return 'LOGGED';
             if (store.manualStatus === 'COMPLETED') return 'COMPLETED';
@@ -989,7 +1268,7 @@
             return 'UNSCHEDULED';
         }
 
-        // 管理員單店即時寫入 Google 試算表（使用 POST JSON 通道）
+        // 管理員單店即時寫入 Google 試算表（包含執行工程師與座標）
         async function pushSingleStoreToCloud(store) {
             if (!isAdminMode || !adminPassword) return;
             setSyncIndicator('syncing', `寫入 ${store.id} 至雲端...`);
@@ -1000,7 +1279,11 @@
                     id: store.id,
                     name: store.name,
                     date: store.scheduledDate || '',
-                    status: getPersistableStatus(store)
+                    status: getPersistableStatus(store),
+                    engineers: store.engineers || '',
+                    lat: store.lat,
+                    lng: store.lng,
+                    address: store.address || ''
                 };
                 const res = await fetch(CLOUD_API_URL, {
                     method: 'POST',
@@ -1012,7 +1295,8 @@
                 if (json && json.success) {
                     const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
                     setSyncIndicator('ok', `雲端已儲存 (${timeStr})`);
-                    showToast(`${store.id} ${store.name} 已同步儲存至雲端！`, true);
+                    const engNote = store.engineers ? `（👷 ${store.engineers}）` : '';
+                    showToast(`${store.id} ${store.name}${engNote} 已同步儲存至雲端！`, true);
                 } else {
                     setSyncIndicator('warn', '雲端寫入遭拒');
                     showToast(`雲端同步失敗：${(json && json.error) || '密碼驗證未通過'}`, false);
@@ -1024,7 +1308,7 @@
             }
         }
 
-        // 管理員整批同步 83 店至 Google 試算表（使用 POST JSON 封包，徹底突破 GET 長度限制）
+        // 管理員整批同步 83 店至 Google 試算表
         async function syncAllStoresToCloud(isInit = false) {
             if (!isAdminMode || !adminPassword) return false;
             setSyncIndicator('syncing', '整批寫入雲端試算表...');
@@ -1036,7 +1320,11 @@
                         id: s.id,
                         name: s.name,
                         scheduledDate: s.scheduledDate || '',
-                        manualStatus: getPersistableStatus(s)
+                        manualStatus: getPersistableStatus(s),
+                        engineers: s.engineers || '',
+                        lat: s.lat,
+                        lng: s.lng,
+                        address: s.address || ''
                     }))
                 };
 
@@ -1067,12 +1355,7 @@
             }
         }
 
-        // 核心燈號判定函式：
-        // 1. 已登錄 (LOGGED) -> 藍燈
-        // 2. 已完成 (COMPLETED) 或 排程日期小於今日基準日 (< TODAY_STR) -> 綠燈
-        // 3. 排程日期等於今日基準日 (=== TODAY_STR) -> 黃燈閃爍
-        // 4. 排程日期大於今日基準日 (> TODAY_STR) -> 灰燈，標籤顯示「已排程」
-        // 5. 未設定日期 -> 灰燈，標籤顯示「未排程」
+        // 核心燈號判定函式
         function resolveStoreStatus(store) {
             if (store.manualStatus === 'LOGGED') return STATUS_META.LOGGED;
             if (store.manualStatus === 'COMPLETED') return STATUS_META.COMPLETED;
@@ -1096,7 +1379,7 @@
         }
 
         // ==========================================
-        // 5. 全域地圖、篩選、管理員驗證與變更密碼介面控制
+        // 5. 全域地圖、篩選、管理員驗證與人員名單管理
         // ==========================================
         let map = null;
         let markersMap = {};
@@ -1109,6 +1392,7 @@
 
         function updateAdminUI() {
             const btnAdmin = document.getElementById('btn-admin-toggle');
+            const btnRoster = document.getElementById('btn-roster-manage');
             const btnChangePwd = document.getElementById('btn-change-pwd');
             const adminFileActions = document.getElementById('admin-file-actions');
             const desktopToolbar = document.getElementById('desktop-admin-toolbar');
@@ -1117,21 +1401,18 @@
             if (btnAdmin) {
                 if (isAdminMode) {
                     btnAdmin.innerHTML = '🔓 管理員';
-                    btnAdmin.className = 'px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold border border-amber-400 shadow-xs transition cursor-pointer';
+                    btnAdmin.className = 'px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-extrabold border border-amber-400 shadow-xs transition cursor-pointer';
                     btnAdmin.title = '目前已解鎖管理員編輯權限（點擊可鎖定回唯讀模式）';
                 } else {
                     btnAdmin.innerHTML = '🔒 唯讀';
-                    btnAdmin.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-amber-500/40 transition cursor-pointer';
+                    btnAdmin.className = 'px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-amber-500/40 transition cursor-pointer';
                     btnAdmin.title = '工程師唯讀檢視模式（點擊輸入密碼解鎖編輯）';
                 }
             }
-            if (btnChangePwd) {
-                btnChangePwd.classList.toggle('hidden', !isAdminMode);
-            }
-            if (adminFileActions) {
-                adminFileActions.classList.toggle('hidden', !isAdminMode);
-            }
-            // 手機版：唯讀時將同步/唯讀小圖示併入標題右側；解鎖管理員後才展開完整管理按鈕列；桌面版維持顯示
+            if (btnRoster) btnRoster.classList.toggle('hidden', !isAdminMode);
+            if (btnChangePwd) btnChangePwd.classList.toggle('hidden', !isAdminMode);
+            if (adminFileActions) adminFileActions.classList.toggle('hidden', !isAdminMode);
+
             if (desktopToolbar) {
                 if (isAdminMode) {
                     desktopToolbar.classList.remove('hidden');
@@ -1203,7 +1484,7 @@
                     sessionStorage.setItem(ADMIN_PWD_SESSION_KEY, pwd);
                     closeAdminLoginModal();
                     updateAdminUI();
-                    showToast('管理員驗證通過！已解鎖排程與進度編輯權限。', true);
+                    showToast('管理員驗證通過！已解鎖排程派工與人員管理權限。', true);
 
                     const checkRes = await fetch(`${CLOUD_API_URL}?action=read&_t=${Date.now()}`, { redirect: 'follow' });
                     const checkJson = await checkRes.json();
@@ -1224,6 +1505,212 @@
             }
         }
 
+        // ==========================================
+        // 工程師人員名單管理視窗控制
+        // ==========================================
+        let draftRosterList = [];
+
+        function renderRosterTags() {
+            const container = document.getElementById('roster-tags-container');
+            if (!container) return;
+            if (draftRosterList.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400">目前尚未設定人員，請由上方輸入新增。</span>`;
+                return;
+            }
+            container.innerHTML = draftRosterList.map((name, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-white text-xs font-bold shadow-xs">
+                    <span>👷 ${name}</span>
+                    <button type="button" onclick="removeDraftRosterMember(${idx})" class="w-4 h-4 rounded-full bg-slate-600 hover:bg-rose-500 text-white text-[10px] flex items-center justify-center transition cursor-pointer" title="移除 ${name}">
+                        ✕
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        window.removeDraftRosterMember = function(index) {
+            draftRosterList.splice(index, 1);
+            renderRosterTags();
+        };
+
+        function openRosterModal() {
+            if (!isAdminMode) {
+                openAdminLoginModal();
+                return;
+            }
+            const modal = document.getElementById('roster-modal');
+            const input = document.getElementById('new-roster-name-input');
+            if (!modal) return;
+            draftRosterList = [...engineerRoster];
+            renderRosterTags();
+            if (input) input.value = '';
+            modal.classList.remove('hidden');
+        }
+
+        function closeRosterModal() {
+            const modal = document.getElementById('roster-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function addDraftRosterMember() {
+            const input = document.getElementById('new-roster-name-input');
+            if (!input) return;
+            const name = input.value.trim();
+            if (!name) return;
+            if (!draftRosterList.includes(name)) {
+                draftRosterList.push(name);
+                renderRosterTags();
+            }
+            input.value = '';
+            input.focus();
+        }
+
+        async function saveRosterToCloud() {
+            const btnSave = document.getElementById('btn-save-roster');
+            if (btnSave) {
+                btnSave.disabled = true;
+                btnSave.textContent = '儲存中...';
+            }
+
+            engineerRoster = [...draftRosterList];
+            saveLocalRoster(engineerRoster);
+            renderAll();
+
+            try {
+                const payload = {
+                    action: 'updateRoster',
+                    pwd: adminPassword,
+                    roster: engineerRoster
+                };
+                const res = await fetch(CLOUD_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload),
+                    redirect: 'follow'
+                });
+                const json = await res.json();
+                closeRosterModal();
+                if (json && json.success) {
+                    showToast(`工程師人員名單已更新並同步至雲端（共 ${engineerRoster.length} 人）！`, true);
+                } else {
+                    showToast('人員名單已更新於本機，雲端寫入未完成（請確認已部署新版 Code.gs）。', false);
+                }
+            } catch (err) {
+                closeRosterModal();
+                showToast('人員名單已更新於本機，雲端連線異常。', false);
+            } finally {
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.textContent = '儲存並同步雲端';
+                }
+            }
+        }
+
+        // ==========================================
+        // 單店座標校準視窗控制
+        // ==========================================
+        let coordsTargetStoreId = null;
+
+        window.openCoordsModal = function(storeId) {
+            if (!isAdminMode) {
+                openAdminLoginModal();
+                return;
+            }
+            const store = storesData.find(s => s.id === storeId);
+            const modal = document.getElementById('coords-modal');
+            const titleEl = document.getElementById('coords-modal-title');
+            const inputEl = document.getElementById('coords-latlng-input');
+            const errEl = document.getElementById('coords-modal-error');
+            if (!store || !modal || !inputEl) return;
+
+            coordsTargetStoreId = storeId;
+            if (titleEl) titleEl.textContent = `校準座標｜${store.id} ${store.name}`;
+            inputEl.value = `${store.lat}, ${store.lng}`;
+            if (errEl) errEl.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                inputEl.focus();
+                inputEl.select();
+            }, 50);
+        };
+
+        window.closeCoordsModal = function() {
+            const modal = document.getElementById('coords-modal');
+            if (modal) modal.classList.add('hidden');
+            coordsTargetStoreId = null;
+        };
+
+        window.resetStoreDefaultCoords = async function() {
+            if (!coordsTargetStoreId) return;
+            const base = DEFAULT_STORES.find(s => s.id === coordsTargetStoreId);
+            const inputEl = document.getElementById('coords-latlng-input');
+            if (base && inputEl) {
+                inputEl.value = `${base.lat}, ${base.lng}`;
+                await window.applyStoreCustomCoords();
+            }
+        };
+
+        window.applyStoreCustomCoords = async function() {
+            const store = storesData.find(s => s.id === coordsTargetStoreId);
+            const inputEl = document.getElementById('coords-latlng-input');
+            const errEl = document.getElementById('coords-modal-error');
+            if (!store || !inputEl) return;
+
+            const parts = inputEl.value.trim().split(/[\s,，]+/).filter(Boolean);
+            if (parts.length < 2) {
+                if (errEl) {
+                    errEl.textContent = '請輸入有效的「緯度, 經度」數字格式（如 25.04325, 121.46745）。';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const newLat = parseFloat(parts[0]);
+            const newLng = parseFloat(parts[1]);
+            if (isNaN(newLat) || isNaN(newLng) || newLat < 21 || newLat > 26 || newLng < 119 || newLng > 123) {
+                if (errEl) {
+                    errEl.textContent = '經緯度超出臺灣本島範圍，請確認緯度(約24~25)與經度(約121)順序是否正確。';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            store.lat = Number(newLat.toFixed(6));
+            store.lng = Number(newLng.toFixed(6));
+            saveLocalCache();
+            window.closeCoordsModal();
+            renderAll();
+            selectStoreOnMap(store.id, true);
+
+            try {
+                const payload = {
+                    action: 'updateCoords',
+                    pwd: adminPassword,
+                    id: store.id,
+                    name: store.name,
+                    lat: store.lat,
+                    lng: store.lng,
+                    address: store.address || ''
+                };
+                const res = await fetch(CLOUD_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload),
+                    redirect: 'follow'
+                });
+                const json = await res.json();
+                if (json && json.success) {
+                    showToast(`${store.id} ${store.name} 新座標已套用並同步寫入雲端！`, true);
+                } else {
+                    showToast(`${store.id} 新座標已套用，雲端同步需確認已部署新版 Code.gs。`, false);
+                }
+            } catch (e) {
+                showToast(`${store.id} 新座標已套用（本機已保存）。`, true);
+            }
+        };
+
+        // ==========================================
+        // 變更管理員密碼視窗控制
+        // ==========================================
         function openChangePwdModal() {
             if (!isAdminMode) {
                 openAdminLoginModal();
@@ -1312,9 +1799,9 @@
         }
 
         // ==========================================
-        // 6. 初始化地圖（NLSC 免費底圖 + 滾輪縮放自動關閉小圖卡）
+        // 6. 初始化地圖（雲端優先繪製 + 縮放即時防重疊）
         // ==========================================
-        function initializeMap() {
+        async function initializeMap() {
             const todayLabelEl = document.getElementById('today-date-label');
             if (todayLabelEl) {
                 todayLabelEl.textContent = `今日基準：${TODAY_STR}（共 ${storesData.length} 間）`;
@@ -1340,18 +1827,28 @@
                 document.querySelectorAll('.store-badge').forEach(el => el.classList.remove('selected'));
             });
 
+            map.on('zoomend', () => {
+                resolveSpeechBubbleCollisions();
+            });
+
             populateDistrictSelect();
             renderBrandFilters();
-            updateAdminUI();
 
+            setTimeout(() => {
+                if (map) {
+                    map.invalidateSize();
+                }
+            }, 120);
+
+            // 雲端優先繪製：先取得雲端最新座標與進度再渲染地圖
+            await fetchCloudProgress(true, true);
+            updateAdminUI();
             setTimeout(() => {
                 if (map) {
                     map.invalidateSize();
                     fitFilteredMarkers();
                 }
-            }, 350);
-
-            fetchCloudProgress(true);
+            }, 250);
         }
 
         // ==========================================
@@ -1374,7 +1871,7 @@
         }
 
         // ==========================================
-        // 8. 品牌快速篩選膠囊渲染（固定 12 品牌排序與子品牌歸併）
+        // 8. 品牌快速篩選膠囊渲染
         // ==========================================
         const BRAND_DISPLAY_ORDER = [
             'ALL',
@@ -1422,14 +1919,25 @@
         };
 
         // ==========================================
-        // 9. 建立單店 DivIcon（僅顯示店號，懸停時顯示店號+店名）
+        // 9. 建立單店 DivIcon（方案 A：今日排程於店號外懸浮全名氣泡 + 四向即時防重疊）
         // ==========================================
         function createStoreDivIcon(store, statusMeta, isSelected) {
             const pulseClass = statusMeta.key === 'TODAY' ? 'today-pulse' : '';
             const selectedClass = isSelected ? 'selected' : '';
+            const showSpeechBubble = statusMeta.key === 'TODAY' && store.engineers && store.engineers.trim() !== '';
+
+            const speechBubbleHTML = showSpeechBubble ? `
+                <div class="engineer-speech-bubble pos-bottom" data-store-id="${store.id}" title="執行工程師：${store.engineers}">
+                    👷 ${store.engineers}
+                </div>
+            ` : '';
+
             const html = `
-                <div class="store-badge ${pulseClass} ${selectedClass}" style="background-color: ${statusMeta.color};">
-                    <span>${store.id}</span>
+                <div class="store-marker-anchor">
+                    ${speechBubbleHTML}
+                    <div class="store-badge ${pulseClass} ${selectedClass}" style="background-color: ${statusMeta.color};">
+                        <span>${store.id}</span>
+                    </div>
                 </div>
             `;
             return L.divIcon({
@@ -1438,6 +1946,75 @@
                 iconSize: [0, 0],
                 iconAnchor: [0, 0],
                 popupAnchor: [0, -34]
+            });
+        }
+
+        // 四向即時螢幕像素碰撞偵測（正下方 -> 正右方 -> 正左方 -> 正上方）
+        function resolveSpeechBubbleCollisions() {
+            if (!map) return;
+            const bubbleEls = Array.from(document.querySelectorAll('.engineer-speech-bubble'));
+            if (bubbleEls.length <= 1) return;
+
+            const items = [];
+            bubbleEls.forEach(el => {
+                const storeId = el.getAttribute('data-store-id');
+                const store = storesData.find(s => s.id === storeId);
+                if (!store) return;
+                const pt = map.latLngToContainerPoint([store.lat, store.lng]);
+                const textLen = (store.engineers || '').length;
+                const width = Math.max(76, textLen * 13 + 34);
+                const height = 24;
+                items.push({ el, storeId, x: pt.x, y: pt.y, w: width, h: height });
+            });
+
+            // 由北向南（螢幕 Y 軸由小到大）依序決定擺放方位
+            items.sort((a, b) => a.y - b.y || a.x - b.x);
+
+            const placedRects = [];
+
+            function getCandidateRect(item, dir) {
+                if (dir === 'pos-bottom') {
+                    return { left: item.x - item.w / 2, right: item.x + item.w / 2, top: item.y + 7, bottom: item.y + 7 + item.h };
+                }
+                if (dir === 'pos-right') {
+                    return { left: item.x + 26, right: item.x + 26 + item.w, top: item.y - 14 - item.h / 2, bottom: item.y - 14 + item.h / 2 };
+                }
+                if (dir === 'pos-left') {
+                    return { left: item.x - 26 - item.w, right: item.x - 26, top: item.y - 14 - item.h / 2, bottom: item.y - 14 + item.h / 2 };
+                }
+                // pos-top
+                return { left: item.x - item.w / 2, right: item.x + item.w / 2, top: item.y - 36 - item.h, bottom: item.y - 36 };
+            }
+
+            function hasOverlap(rectA, rectB) {
+                const pad = 4;
+                return !(
+                    rectA.right + pad < rectB.left ||
+                    rectA.left - pad > rectB.right ||
+                    rectA.bottom + pad < rectB.top ||
+                    rectA.top - pad > rectB.bottom
+                );
+            }
+
+            const directions = ['pos-bottom', 'pos-right', 'pos-left', 'pos-top'];
+
+            items.forEach(item => {
+                let chosenDir = 'pos-bottom';
+                let chosenRect = getCandidateRect(item, 'pos-bottom');
+
+                for (const dir of directions) {
+                    const candidate = getCandidateRect(item, dir);
+                    const collided = placedRects.some(existing => hasOverlap(candidate, existing));
+                    if (!collided) {
+                        chosenDir = dir;
+                        chosenRect = candidate;
+                        break;
+                    }
+                }
+
+                item.el.classList.remove('pos-bottom', 'pos-right', 'pos-left', 'pos-top');
+                item.el.classList.add(chosenDir);
+                placedRects.push(chosenRect);
             });
         }
 
@@ -1477,7 +2054,7 @@
         }
 
         // ==========================================
-        // 11. 建立彈出操作小卡 HTML（使用自訂月曆觸發鈕）
+        // 11. 建立彈出操作小卡 HTML（含執行工程師與座標校準入口）
         // ==========================================
         function createPopupHTML(store, statusMeta) {
             const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
@@ -1489,18 +2066,23 @@
             const adminControlsHTML = isAdminMode ? `
                 <div>
                     <div class="flex justify-between items-center mb-1">
-                        <label class="font-bold text-slate-700">巡檢／完成日期</label>
-                        <button type="button" onclick="setTodaySchedule('${store.id}')" class="text-[11px] text-amber-600 hover:text-amber-700 font-bold underline cursor-pointer">
-                            設為今日 (${TODAY_STR.slice(5)})
-                        </button>
+                        <label class="font-bold text-slate-700">巡檢日期與派工人員</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="openCoordsModal('${store.id}')" class="text-[11px] text-rose-600 hover:text-rose-700 font-bold underline cursor-pointer" title="修正地圖氣泡位置">
+                                📍 校準座標
+                            </button>
+                            <button type="button" onclick="openCustomCalendar(event, '${store.id}', true)" class="text-[11px] text-amber-600 hover:text-amber-700 font-bold underline cursor-pointer">
+                                今日派工 (${TODAY_STR.slice(5)})
+                            </button>
+                        </div>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="openCustomCalendar(event, '${store.id}')"
+                        <button type="button" onclick="openCustomCalendar(event, '${store.id}', false)"
                                 class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-amber-500 text-xs font-mono text-slate-800 flex items-center justify-between transition cursor-pointer">
                             <span class="${store.scheduledDate ? 'text-slate-900 font-bold' : 'text-slate-400'}">${formatDisplayDate(store.scheduledDate)}</span>
-                            <span>📅</span>
+                            <span class="text-[11px] font-sans font-bold text-amber-700">設定日期/人員 📅</span>
                         </button>
-                        ${store.scheduledDate ? `<button type="button" onclick="updateStoreDate('${store.id}', '')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold cursor-pointer">清除</button>` : ''}
+                        ${(store.scheduledDate || store.engineers) ? `<button type="button" onclick="clearStoreScheduleAndEngineers('${store.id}')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-semibold cursor-pointer">清除</button>` : ''}
                     </div>
                     ${isFutureScheduled ? `<p class="text-[10px] text-slate-600 font-medium mt-1">已排程 ${store.scheduledDate}（未來排程，燈號維持灰燈）</p>` : ''}
                     ${isAutoCompletedByPastDate ? `<p class="text-[10px] text-emerald-700 font-medium mt-1">排程日 ${store.scheduledDate} 已過基準日，自動轉為「已完成」</p>` : ''}
@@ -1560,6 +2142,10 @@
                                 <span class="text-slate-600">${(statusMeta.key === 'COMPLETED' || statusMeta.key === 'LOGGED') ? '完成日期' : '預約日期'}</span>
                                 <span class="font-mono font-extrabold ${store.scheduledDate ? (statusMeta.key === 'LOGGED' ? 'text-blue-700' : (statusMeta.key === 'COMPLETED' ? 'text-emerald-700' : 'text-amber-700')) : 'text-slate-400'}">${store.scheduledDate || '尚未設定'}</span>
                             </div>
+                            <div class="flex justify-between items-start gap-2 pt-1 border-t border-slate-200/80">
+                                <span class="text-slate-600 shrink-0">執行工程師</span>
+                                <span class="font-bold text-right ${store.engineers ? 'text-slate-900' : 'text-slate-400'}">${store.engineers || '尚未指派'}</span>
+                            </div>
                         </div>
 
                         ${adminControlsHTML}
@@ -1581,7 +2167,7 @@
         // ==========================================
         // 12. 狀態更新操作函式（僅管理員模式可執行並寫入雲端）
         // ==========================================
-        window.updateStoreDate = async function(storeId, dateStr) {
+        window.updateStoreScheduleAndEngineers = async function(storeId, dateStr, engineersArr) {
             if (!isAdminMode) {
                 showToast('目前為唯讀模式，請先解鎖管理員權限。', false);
                 return;
@@ -1589,14 +2175,15 @@
             const store = storesData.find(s => s.id === storeId);
             if (!store) return;
             store.scheduledDate = dateStr;
+            store.engineers = sanitizeEngineersString(Array.isArray(engineersArr) ? engineersArr.join('、') : engineersArr);
             saveLocalCache();
             renderAll();
             refreshOpenPopup();
             await pushSingleStoreToCloud(store);
         };
 
-        window.setTodaySchedule = function(storeId) {
-            window.updateStoreDate(storeId, TODAY_STR);
+        window.clearStoreScheduleAndEngineers = async function(storeId) {
+            await window.updateStoreScheduleAndEngineers(storeId, '', []);
         };
 
         window.updateStoreManualStatus = async function(storeId, newStatus) {
@@ -1608,7 +2195,6 @@
             if (!store) return;
             store.manualStatus = newStatus;
 
-            // 若退回「待排/排程」且目前日期已是過去式，一併清除過期日期，避免被自動判定回「已完成」
             if (newStatus === 'UNSCHEDULED' && store.scheduledDate && store.scheduledDate < TODAY_STR) {
                 store.scheduledDate = '';
             }
@@ -1620,7 +2206,7 @@
         };
 
         // ==========================================
-        // 13. 統計計算與渲染（支援歸併後品牌篩選）
+        // 13. 統計計算與渲染
         // ==========================================
         function updateStatistics() {
             const scopeStores = storesData.filter(s => {
@@ -1693,7 +2279,6 @@
                 `;
             }
 
-            // 同步更新手機版精簡單行進度摘要條
             const mStatComp = document.getElementById('mobile-stat-complete');
             const mStatInc = document.getElementById('mobile-stat-incomplete');
             const mBarLog = document.getElementById('m-bar-logged');
@@ -1747,6 +2332,7 @@
                     store.id.toLowerCase().includes(q) ||
                     store.name.toLowerCase().includes(q) ||
                     store.mall.toLowerCase().includes(q) ||
+                    (store.engineers && store.engineers.toLowerCase().includes(q)) ||
                     (!isNumericQuery && store.address && store.address.toLowerCase().includes(q));
 
                 return matchStatus && matchBrand && matchDistrict && matchSearch;
@@ -1784,8 +2370,8 @@
             if (filterBar && filterText) {
                 if (hasFilter) {
                     const labels = [];
-                    if (statusFilter === 'INCOMPLETE_GROUP') labels.push('群組：未完成（未排程＋今日排程）');
-                    else if (statusFilter === 'COMPLETE_GROUP') labels.push('群組：已完成（已登錄＋已完成）');
+                    if (statusFilter === 'INCOMPLETE_GROUP') labels.push('群組：未完成');
+                    else if (statusFilter === 'COMPLETE_GROUP') labels.push('群組：已完成');
                     else if (statusFilter !== 'ALL') labels.push(`燈號：${STATUS_META[statusFilter].label}`);
                     if (districtFilter !== 'ALL') labels.push(`區域：${districtFilter}`);
                     if (brandFilter !== 'ALL') labels.push(`品牌：${brandFilter}`);
@@ -1832,12 +2418,19 @@
                 const isSelected = store.id === selectedStoreId;
                 const fullName = `${store.id} ${store.name}`;
 
+                // 精簡版滑鼠懸停提示：
+                // - 今日排程：僅顯示店名（因店號與工程師已顯示於氣泡）
+                // - 其他狀態：顯示店名＋執行工程師（不重複顯示店號）
+                const hoverText = statusMeta.key === 'TODAY'
+                    ? store.name
+                    : (store.engineers ? `${store.name}（👷 ${store.engineers}）` : store.name);
+
                 const marker = L.marker([store.lat, store.lng], {
                     icon: createStoreDivIcon(store, statusMeta, isSelected),
-                    zIndexOffset: statusMeta.key === 'TODAY' ? 800 : 0
+                    zIndexOffset: statusMeta.key === 'TODAY' ? 850 : 0
                 }).addTo(map);
 
-                marker.bindTooltip(fullName, {
+                marker.bindTooltip(hoverText, {
                     direction: 'top',
                     offset: [0, -32],
                     className: 'store-hover-tooltip',
@@ -1845,7 +2438,7 @@
                 });
 
                 marker.bindPopup(() => createPopupHTML(store, resolveStoreStatus(store)), {
-                    maxWidth: 320,
+                    maxWidth: 325,
                     closeButton: true
                 });
 
@@ -1855,6 +2448,7 @@
 
                 markersMap[store.id] = marker;
 
+                // 左側清單卡片（保持清爽無多餘人員區塊，節省高度）
                 const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lng}`;
                 const card = document.createElement('div');
                 card.id = `store-card-${store.id}`;
@@ -1864,8 +2458,8 @@
 
                 const footerActionHTML = isAdminMode ? `
                     <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center gap-1.5" onclick="event.stopPropagation()">
-                        <button type="button" onclick="openCustomCalendar(event, '${store.id}')"
-                                title="點擊開啟月曆設定預計巡檢日期"
+                        <button type="button" onclick="openCustomCalendar(event, '${store.id}', false)"
+                                title="點擊開啟月曆設定巡檢日期與執行工程師"
                                 class="px-2.5 py-1 rounded-lg border border-slate-300 text-[11px] font-mono text-slate-700 bg-slate-50 hover:bg-white hover:border-amber-500 flex items-center gap-1.5 transition cursor-pointer">
                             <span class="${store.scheduledDate ? 'text-slate-900 font-bold' : 'text-slate-400'}">${formatDisplayDate(store.scheduledDate)}</span>
                             <span>📅</span>
@@ -1922,6 +2516,9 @@
 
                 listContainer.appendChild(card);
             });
+
+            // 每次標記掛載後立即執行四向防重疊檢測
+            resolveSpeechBubbleCollisions();
         }
 
         // ==========================================
@@ -1972,6 +2569,7 @@
                 isProgrammaticFlyTo = true;
                 map.once('moveend', () => {
                     isProgrammaticFlyTo = false;
+                    resolveSpeechBubbleCollisions();
                     if (selectedStoreId === storeId && markersMap[storeId]) {
                         markersMap[storeId].openPopup();
                     }
@@ -1991,6 +2589,7 @@
                 padding: [55, 55],
                 maxZoom: 15
             });
+            setTimeout(() => resolveSpeechBubbleCollisions(), 350);
         }
 
         window.resetFilters = function() {
@@ -2008,7 +2607,7 @@
         };
 
         // ==========================================
-        // 17. 匯出與匯入進度 CSV 報表（底部狀態列原位通知）
+        // 17. 匯出與匯入進度 CSV 報表（含執行工程師欄位）
         // ==========================================
         window.hideBottomToast = function() {
             const bar = document.getElementById('bottom-status-bar');
@@ -2046,22 +2645,22 @@
                 showToast('僅管理員可匯出進度報表。', false);
                 return;
             }
-            const headers = ['門店名稱', '店號', '店名', '品牌', '縣市', '行政區', '商場', '地址', '排程日期', '目前燈號狀態', '緯度', '經度'];
+            const headers = ['門店名稱', '店號', '店名', '品牌', '縣市', '行政區', '商場', '地址', '排程日期', '目前燈號狀態', '執行工程師', '緯度', '經度'];
             const rows = storesData.map(s => {
                 const stLabel = resolveStoreStatus(s).label;
-                return [`${s.id} ${s.name}`, s.id, s.name, s.brand, s.city, s.district, s.mall, s.address || '', s.scheduledDate || '未排程', stLabel, s.lat, s.lng].join(',');
+                return [`${s.id} ${s.name}`, s.id, s.name, s.brand, s.city, s.district, s.mall, s.address || '', s.scheduledDate || '未排程', stLabel, s.engineers || '', s.lat, s.lng].join(',');
             });
             const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.7_${TODAY_STR}.csv`);
+            link.setAttribute('download', `瓦城年度巡檢戰情地圖_v2.8_${TODAY_STR}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
-            showToast('已成功匯出最新巡檢進度 CSV 報表！', true);
+            showToast('已成功匯出最新巡檢與派工 CSV 報表！', true);
         }
 
         function importProgressCSV(file) {
@@ -2085,6 +2684,9 @@
                     const idxFullName = headers.indexOf('門店名稱');
                     const idxDate = headers.indexOf('排程日期');
                     const idxStatus = headers.indexOf('目前燈號狀態');
+                    const idxEngineers = headers.indexOf('執行工程師');
+                    const idxLat = headers.indexOf('緯度');
+                    const idxLng = headers.indexOf('經度');
 
                     if (idxId === -1 && idxFullName === -1) {
                         showToast('匯入失敗：找不到「店號」或「門店名稱」欄位。', false);
@@ -2109,8 +2711,20 @@
                         const rawDate = idxDate !== -1 ? (cols[idxDate] || '') : '';
                         const cleanDate = sanitizeDateString(rawDate);
                         const rawStatus = idxStatus !== -1 ? (cols[idxStatus] || '') : '';
+                        const rawEngineers = idxEngineers !== -1 ? (cols[idxEngineers] || '') : '';
 
                         targetStore.scheduledDate = cleanDate;
+                        targetStore.engineers = sanitizeEngineersString(rawEngineers);
+
+                        if (idxLat !== -1 && idxLng !== -1) {
+                            const impLat = parseFloat(cols[idxLat]);
+                            const impLng = parseFloat(cols[idxLng]);
+                            if (!isNaN(impLat) && impLat >= 21 && impLat <= 26 && !isNaN(impLng) && impLng >= 119 && impLng <= 123) {
+                                targetStore.lat = impLat;
+                                targetStore.lng = impLng;
+                            }
+                        }
+
                         if (rawStatus.includes('已登錄')) {
                             targetStore.manualStatus = 'LOGGED';
                         } else if (rawStatus.includes('已完成')) {
@@ -2145,11 +2759,78 @@
         }
 
         // ==========================================
-        // 18. 自訂彈出式月曆邏輯（年月置中、左右箭頭切換月、底部清除／今天）
+        // 18. 自訂彈出式月曆＋執行工程師複選（暫存草稿，按「確認派工」才一次送出雲端）
         // ==========================================
         let calTargetStoreId = null;
         let calViewYear = Number(TODAY_STR.slice(0, 4));
-        let calViewMonth = Number(TODAY_STR.slice(5, 7)); // 1 ~ 12
+        let calViewMonth = Number(TODAY_STR.slice(5, 7));
+        let draftScheduleDate = '';
+        let draftEngineers = [];
+
+        function renderCalendarDraftUI() {
+            const datePreviewEl = document.getElementById('cal-selected-date-preview');
+            if (datePreviewEl) {
+                datePreviewEl.textContent = draftScheduleDate ? `日期：${draftScheduleDate}` : '未選日期';
+                datePreviewEl.className = draftScheduleDate ? 'font-mono font-extrabold text-amber-700' : 'font-mono font-bold text-slate-400';
+            }
+
+            const pillsContainer = document.getElementById('cal-roster-pills');
+            if (pillsContainer) {
+                const allCandidates = Array.from(new Set([...engineerRoster, ...draftEngineers]));
+                pillsContainer.innerHTML = allCandidates.map(name => {
+                    const isChecked = draftEngineers.includes(name);
+                    const btnClass = isChecked
+                        ? 'px-2 py-1 rounded-full text-[11px] font-extrabold bg-blue-600 text-white border border-blue-600 shadow-xs transition cursor-pointer'
+                        : 'px-2 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition cursor-pointer';
+                    return `
+                        <button type="button" onclick="toggleDraftEngineer('${name}')" class="${btnClass}">
+                            ${isChecked ? '✓ ' : ''}${name}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const assignedPreviewEl = document.getElementById('cal-assigned-preview');
+            if (assignedPreviewEl) {
+                if (draftEngineers.length > 0) {
+                    assignedPreviewEl.textContent = `已指派 (${draftEngineers.length}人)：${draftEngineers.join('、')}`;
+                    assignedPreviewEl.className = 'px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-900 font-extrabold truncate';
+                } else {
+                    assignedPreviewEl.textContent = '已指派：尚未選擇人員';
+                    assignedPreviewEl.className = 'px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-400 font-bold truncate';
+                }
+            }
+        }
+
+        window.toggleDraftEngineer = function(name) {
+            const idx = draftEngineers.indexOf(name);
+            if (idx >= 0) {
+                draftEngineers.splice(idx, 1);
+            } else {
+                draftEngineers.push(name);
+            }
+            renderCalendarDraftUI();
+        };
+
+        window.clearDraftEngineers = function() {
+            draftEngineers = [];
+            renderCalendarDraftUI();
+        };
+
+        window.addTempDraftEngineer = function() {
+            const input = document.getElementById('cal-temp-engineer-input');
+            if (!input) return;
+            const raw = input.value.trim();
+            if (!raw) return;
+            const names = raw.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean);
+            names.forEach(n => {
+                if (!draftEngineers.includes(n)) {
+                    draftEngineers.push(n);
+                }
+            });
+            input.value = '';
+            renderCalendarDraftUI();
+        };
 
         function renderCustomCalendarGrid() {
             const titleEl = document.getElementById('cal-month-title');
@@ -2157,9 +2838,6 @@
             if (!titleEl || !gridEl) return;
 
             titleEl.textContent = `${calViewYear}年 ${String(calViewMonth).padStart(2, '0')}月`;
-
-            const targetStore = storesData.find(s => s.id === calTargetStoreId);
-            const selectedDateStr = targetStore ? targetStore.scheduledDate : '';
 
             const firstDayWeekday = new Date(calViewYear, calViewMonth - 1, 1).getDay();
             const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
@@ -2172,24 +2850,22 @@
 
             const cells = [];
 
-            // 上個月日期格（灰階顯示但可直接點擊選取）
             for (let i = firstDayWeekday - 1; i >= 0; i--) {
                 const dayNum = prevMonthDays - i;
                 const dateStr = `${prevYear}-${String(prevMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-                const isSelected = (dateStr === selectedDateStr);
+                const isSelected = (dateStr === draftScheduleDate);
                 const btnClass = isSelected
-                    ? 'py-1.5 rounded-lg font-mono text-xs bg-blue-600 text-white font-extrabold shadow-xs transition cursor-pointer'
-                    : 'py-1.5 rounded-lg font-mono text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer';
-                cells.push(`<button type="button" onclick="selectCustomCalendarDate('${dateStr}')" class="${btnClass}">${dayNum}</button>`);
+                    ? 'py-1 rounded-lg font-mono text-xs bg-blue-600 text-white font-extrabold shadow-xs transition cursor-pointer'
+                    : 'py-1 rounded-lg font-mono text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer';
+                cells.push(`<button type="button" onclick="selectDraftCalendarDate('${dateStr}')" class="${btnClass}">${dayNum}</button>`);
             }
 
-            // 當月日期格
             for (let d = 1; d <= daysInMonth; d++) {
                 const dateStr = `${calViewYear}-${String(calViewMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                const isSelected = (dateStr === selectedDateStr);
+                const isSelected = (dateStr === draftScheduleDate);
                 const isToday = (dateStr === TODAY_STR);
 
-                let btnClass = 'py-1.5 rounded-lg font-mono text-xs transition cursor-pointer ';
+                let btnClass = 'py-1 rounded-lg font-mono text-xs transition cursor-pointer ';
                 if (isSelected) {
                     btnClass += 'bg-blue-600 text-white font-extrabold shadow-xs';
                 } else if (isToday) {
@@ -2198,47 +2874,68 @@
                     btnClass += 'text-slate-700 hover:bg-slate-100 font-medium';
                 }
 
-                cells.push(`<button type="button" onclick="selectCustomCalendarDate('${dateStr}')" class="${btnClass}">${d}</button>`);
+                cells.push(`<button type="button" onclick="selectDraftCalendarDate('${dateStr}')" class="${btnClass}">${d}</button>`);
             }
 
-            // 下個月補齊 42 格（灰階顯示但可直接點擊選取，例如 11 月底直接點 12/4）
             const remaining = 42 - cells.length;
             for (let n = 1; n <= remaining; n++) {
                 const dateStr = `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
-                const isSelected = (dateStr === selectedDateStr);
+                const isSelected = (dateStr === draftScheduleDate);
                 const btnClass = isSelected
-                    ? 'py-1.5 rounded-lg font-mono text-xs bg-blue-600 text-white font-extrabold shadow-xs transition cursor-pointer'
-                    : 'py-1.5 rounded-lg font-mono text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer';
-                cells.push(`<button type="button" onclick="selectCustomCalendarDate('${dateStr}')" class="${btnClass}">${n}</button>`);
+                    ? 'py-1 rounded-lg font-mono text-xs bg-blue-600 text-white font-extrabold shadow-xs transition cursor-pointer'
+                    : 'py-1 rounded-lg font-mono text-[11px] text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer';
+                cells.push(`<button type="button" onclick="selectDraftCalendarDate('${dateStr}')" class="${btnClass}">${n}</button>`);
             }
 
             gridEl.innerHTML = cells.join('');
+            renderCalendarDraftUI();
         }
 
-        window.openCustomCalendar = function(event, storeId) {
+        window.selectDraftCalendarDate = function(dateStr) {
+            draftScheduleDate = dateStr;
+            if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+                calViewYear = Number(dateStr.slice(0, 4));
+                calViewMonth = Number(dateStr.slice(5, 7));
+            }
+            renderCustomCalendarGrid();
+        };
+
+        window.openCustomCalendar = function(event, storeId, presetToday = false) {
             if (event) event.stopPropagation();
             if (!isAdminMode) {
                 showToast('目前為唯讀模式，請先解鎖管理員權限。', false);
                 return;
             }
             const popover = document.getElementById('custom-calendar-popover');
+            const titleEl = document.getElementById('cal-popover-store-title');
             const store = storesData.find(s => s.id === storeId);
             if (!popover || !store) return;
 
             calTargetStoreId = storeId;
-            const baseDate = (store.scheduledDate && /^\d{4}-\d{2}-\d{2}$/.test(store.scheduledDate)) ? store.scheduledDate : TODAY_STR;
+            if (titleEl) {
+                titleEl.textContent = `${store.id} ${store.name}｜排程與派工`;
+            }
+
+            draftScheduleDate = presetToday ? TODAY_STR : (store.scheduledDate || '');
+            draftEngineers = store.engineers
+                ? store.engineers.split(/[、,，]+/).map(s => s.trim()).filter(Boolean)
+                : [];
+
+            const baseDate = (draftScheduleDate && /^\d{4}-\d{2}-\d{2}$/.test(draftScheduleDate)) ? draftScheduleDate : TODAY_STR;
             calViewYear = Number(baseDate.slice(0, 4));
             calViewMonth = Number(baseDate.slice(5, 7));
+
+            const tempInput = document.getElementById('cal-temp-engineer-input');
+            if (tempInput) tempInput.value = '';
 
             renderCustomCalendarGrid();
             popover.classList.remove('hidden');
 
-            // 智慧定位於觸發按鈕旁，防止超出視窗邊界
             const triggerEl = event && event.currentTarget ? event.currentTarget : null;
             if (triggerEl) {
                 const rect = triggerEl.getBoundingClientRect();
-                const popW = 264;
-                const popH = 310;
+                const popW = 296;
+                const popH = 445;
                 let left = rect.left;
                 let top = rect.bottom + 6;
 
@@ -2248,6 +2945,7 @@
                 if (top + popH > window.innerHeight - 10) {
                     top = Math.max(10, rect.top - popH - 6);
                 }
+                if (top < 10) top = 10;
                 popover.style.left = `${left}px`;
                 popover.style.top = `${top}px`;
             }
@@ -2259,27 +2957,61 @@
             calTargetStoreId = null;
         };
 
-        window.selectCustomCalendarDate = async function(dateStr) {
+        window.confirmCustomCalendarSave = async function() {
             const storeId = calTargetStoreId;
+            const dateToSave = draftScheduleDate;
+            const engineersToSave = [...draftEngineers];
+
+            const tempInput = document.getElementById('cal-temp-engineer-input');
+            if (tempInput && tempInput.value.trim()) {
+                const extra = tempInput.value.trim().split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean);
+                extra.forEach(n => {
+                    if (!engineersToSave.includes(n)) engineersToSave.push(n);
+                });
+            }
+
             window.closeCustomCalendar();
             if (storeId) {
-                await window.updateStoreDate(storeId, dateStr);
+                await window.updateStoreScheduleAndEngineers(storeId, dateToSave, engineersToSave);
             }
         };
 
         // ==========================================
-        // 19. 事件綁定與雙重啟動保護 (DOMContentLoaded + onload)
+        // 19. 背景每 3 分鐘自動靜默同步（避免干擾管理員編輯中的彈窗）
+        // ==========================================
+        function isUserEditingOverlayOpen() {
+            const overlayIds = [
+                'custom-calendar-popover',
+                'admin-modal',
+                'roster-modal',
+                'coords-modal',
+                'change-pwd-modal'
+            ];
+            return overlayIds.some(id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden');
+            });
+        }
+
+        function silentBackgroundSync() {
+            if (document.hidden) return;
+            if (isUserEditingOverlayOpen()) return;
+            fetchCloudProgress(true, false);
+        }
+
+        // ==========================================
+        // 20. 事件綁定與雙重啟動保護
         // ==========================================
         let isAppBootstrapped = false;
         function bootstrapApp() {
             if (isAppBootstrapped) return;
             isAppBootstrapped = true;
 
-            // 自訂月曆控制按鈕綁定
             const btnPrevMonth = document.getElementById('cal-prev-month');
             const btnNextMonth = document.getElementById('cal-next-month');
             const btnCalClear = document.getElementById('cal-btn-clear');
             const btnCalToday = document.getElementById('cal-btn-today');
+            const tempEngInput = document.getElementById('cal-temp-engineer-input');
 
             if (btnPrevMonth) {
                 btnPrevMonth.addEventListener('click', (e) => {
@@ -2306,20 +3038,28 @@
             }
 
             if (btnCalClear) {
-                btnCalClear.addEventListener('click', async (e) => {
+                btnCalClear.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    await window.selectCustomCalendarDate('');
+                    window.selectDraftCalendarDate('');
                 });
             }
 
             if (btnCalToday) {
-                btnCalToday.addEventListener('click', async (e) => {
+                btnCalToday.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    await window.selectCustomCalendarDate(TODAY_STR);
+                    window.selectDraftCalendarDate(TODAY_STR);
                 });
             }
 
-            // 點擊畫面其他區域時自動關閉月曆彈窗
+            if (tempEngInput) {
+                tempEngInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        window.addTempDraftEngineer();
+                    }
+                });
+            }
+
             document.addEventListener('click', () => {
                 window.closeCustomCalendar();
             });
@@ -2331,7 +3071,7 @@
             if (btnClear) btnClear.addEventListener('click', window.resetFilters);
 
             const btnSync = document.getElementById('btn-sync-cloud');
-            if (btnSync) btnSync.addEventListener('click', () => fetchCloudProgress(false));
+            if (btnSync) btnSync.addEventListener('click', () => fetchCloudProgress(false, false));
 
             const btnAdmin = document.getElementById('btn-admin-toggle');
             if (btnAdmin) {
@@ -2358,6 +3098,45 @@
             if (pwdInput) {
                 pwdInput.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') verifyAndUnlockAdmin();
+                });
+            }
+
+            // 人員名單管理事件
+            const btnRosterManage = document.getElementById('btn-roster-manage');
+            const btnCloseRoster = document.getElementById('btn-close-roster-modal');
+            const btnCancelRoster = document.getElementById('btn-cancel-roster');
+            const btnAddRoster = document.getElementById('btn-add-roster-member');
+            const btnSaveRoster = document.getElementById('btn-save-roster');
+            const btnResetRoster = document.getElementById('btn-reset-default-roster');
+            const newRosterInput = document.getElementById('new-roster-name-input');
+            if (btnRosterManage) btnRosterManage.addEventListener('click', openRosterModal);
+            if (btnCloseRoster) btnCloseRoster.addEventListener('click', closeRosterModal);
+            if (btnCancelRoster) btnCancelRoster.addEventListener('click', closeRosterModal);
+            if (btnAddRoster) btnAddRoster.addEventListener('click', addDraftRosterMember);
+            if (btnSaveRoster) btnSaveRoster.addEventListener('click', saveRosterToCloud);
+            if (btnResetRoster) {
+                btnResetRoster.addEventListener('click', () => {
+                    draftRosterList = [...DEFAULT_ENGINEER_ROSTER];
+                    renderRosterTags();
+                });
+            }
+            if (newRosterInput) {
+                newRosterInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addDraftRosterMember();
+                    }
+                });
+            }
+
+            // 座標校準輸入框 Enter 送出
+            const coordsInput = document.getElementById('coords-latlng-input');
+            if (coordsInput) {
+                coordsInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        window.applyStoreCustomCoords();
+                    }
                 });
             }
 
@@ -2439,7 +3218,6 @@
                 });
             });
 
-            // 手機版滑動門店清單時自動收合統計區，釋放更多瀏覽空間（滑回最頂端時自動展開）
             const storeListEl = document.getElementById('store-list');
             if (storeListEl) {
                 storeListEl.addEventListener('scroll', () => {
@@ -2452,6 +3230,14 @@
                 }, { passive: true });
             }
 
+            // 每 3 分鐘背景自動靜默同步，且切回分頁時立即同步最新資料
+            setInterval(silentBackgroundSync, 180000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    silentBackgroundSync();
+                }
+            });
+
             initializeMap();
         }
 
@@ -2459,7 +3245,10 @@
         window.onload = bootstrapApp;
 
         window.addEventListener('resize', () => {
-            if (map) map.invalidateSize();
+            if (map) {
+                map.invalidateSize();
+                resolveSpeechBubbleCollisions();
+            }
         });
     </script>
 </body>
