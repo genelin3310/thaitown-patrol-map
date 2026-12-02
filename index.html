@@ -1102,7 +1102,9 @@
                 const raw = localStorage.getItem(ROSTER_STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        return parsed.map(n => String(n).trim()).filter(Boolean);
+                    }
                 }
             } catch (e) {}
             return [...DEFAULT_ENGINEER_ROSTER];
@@ -1149,6 +1151,65 @@
             } catch (e) {
                 console.warn('讀取本地快取失敗，使用預設狀態:', e);
                 return JSON.parse(JSON.stringify(DEFAULT_STORES));
+            }
+        }
+
+        // 管理員單店即時寫入 Google 試算表（POST 優先 + GET 自動備援雙通道）
+        async function pushSingleStoreToCloud(store) {
+            if (!isAdminMode || !adminPassword) return;
+            setSyncIndicator('syncing', `寫入 ${store.id} 至雲端...`);
+            const payload = {
+                action: 'updateOne',
+                pwd: adminPassword,
+                id: store.id,
+                name: store.name,
+                date: store.scheduledDate || '',
+                status: getPersistableStatus(store),
+                engineers: store.engineers || '',
+                lat: store.lat,
+                lng: store.lng,
+                address: store.address || ''
+            };
+
+            let json = null;
+            try {
+                const res = await fetch(CLOUD_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload),
+                    redirect: 'follow'
+                });
+                json = await res.json();
+            } catch (e) {}
+
+            if (!json || !json.success) {
+                try {
+                    const qs = new URLSearchParams({
+                        action: 'updateOne',
+                        pwd: adminPassword,
+                        id: store.id,
+                        name: store.name,
+                        date: store.scheduledDate || '',
+                        status: getPersistableStatus(store),
+                        engineers: store.engineers || '',
+                        lat: String(store.lat),
+                        lng: String(store.lng),
+                        address: store.address || '',
+                        _t: String(Date.now())
+                    });
+                    const resGet = await fetch(`${CLOUD_API_URL}?${qs.toString()}`, { method: 'GET', redirect: 'follow' });
+                    json = await resGet.json();
+                } catch (errGet) {}
+            }
+
+            if (json && json.success) {
+                const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                setSyncIndicator('ok', `雲端已儲存 (${timeStr})`);
+                const engNote = store.engineers ? `（👷 ${store.engineers}）` : '';
+                showToast(`${store.id} ${store.name}${engNote} 已同步儲存至雲端！`, true);
+            } else {
+                setSyncIndicator('warn', '雲端寫入遭拒');
+                showToast(`雲端同步失敗：${(json && json.error) || '請確認網路或部署版本'}`, false);
             }
         }
 
@@ -1266,46 +1327,6 @@
                 return 'COMPLETED';
             }
             return 'UNSCHEDULED';
-        }
-
-        // 管理員單店即時寫入 Google 試算表（包含執行工程師與座標）
-        async function pushSingleStoreToCloud(store) {
-            if (!isAdminMode || !adminPassword) return;
-            setSyncIndicator('syncing', `寫入 ${store.id} 至雲端...`);
-            try {
-                const payload = {
-                    action: 'updateOne',
-                    pwd: adminPassword,
-                    id: store.id,
-                    name: store.name,
-                    date: store.scheduledDate || '',
-                    status: getPersistableStatus(store),
-                    engineers: store.engineers || '',
-                    lat: store.lat,
-                    lng: store.lng,
-                    address: store.address || ''
-                };
-                const res = await fetch(CLOUD_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload),
-                    redirect: 'follow'
-                });
-                const json = await res.json();
-                if (json && json.success) {
-                    const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
-                    setSyncIndicator('ok', `雲端已儲存 (${timeStr})`);
-                    const engNote = store.engineers ? `（👷 ${store.engineers}）` : '';
-                    showToast(`${store.id} ${store.name}${engNote} 已同步儲存至雲端！`, true);
-                } else {
-                    setSyncIndicator('warn', '雲端寫入遭拒');
-                    showToast(`雲端同步失敗：${(json && json.error) || '密碼驗證未通過'}`, false);
-                }
-            } catch (err) {
-                console.error('單店寫入雲端錯誤:', err);
-                setSyncIndicator('warn', '雲端寫入失敗');
-                showToast('網路連線異常，變更已暫存本機，請稍後重試。', false);
-            }
         }
 
         // 管理員整批同步 83 店至 Google 試算表
@@ -1575,6 +1596,7 @@
             saveLocalRoster(engineerRoster);
             renderAll();
 
+            let json = null;
             try {
                 const payload = {
                     action: 'updateRoster',
@@ -1587,21 +1609,33 @@
                     body: JSON.stringify(payload),
                     redirect: 'follow'
                 });
-                const json = await res.json();
-                closeRosterModal();
-                if (json && json.success) {
-                    showToast(`工程師人員名單已更新並同步至雲端（共 ${engineerRoster.length} 人）！`, true);
-                } else {
-                    showToast('人員名單已更新於本機，雲端寫入未完成（請確認已部署新版 Code.gs）。', false);
-                }
-            } catch (err) {
-                closeRosterModal();
-                showToast('人員名單已更新於本機，雲端連線異常。', false);
-            } finally {
-                if (btnSave) {
-                    btnSave.disabled = false;
-                    btnSave.textContent = '儲存並同步雲端';
-                }
+                json = await res.json();
+            } catch (e) {}
+
+            // 若 POST 受限，自動切換 GET 通道寫入
+            if (!json || !json.success) {
+                try {
+                    const qs = new URLSearchParams({
+                        action: 'updateRoster',
+                        pwd: adminPassword,
+                        roster: JSON.stringify(engineerRoster),
+                        _t: String(Date.now())
+                    });
+                    const resGet = await fetch(`${CLOUD_API_URL}?${qs.toString()}`, { method: 'GET', redirect: 'follow' });
+                    json = await resGet.json();
+                } catch (errGet) {}
+            }
+
+            closeRosterModal();
+            if (json && json.success) {
+                showToast(`工程師人員名單已更新並同步至雲端（共 ${engineerRoster.length} 人）！`, true);
+            } else {
+                showToast(`人員名單寫入失敗：${(json && json.error) || '請確認 Apps Script 已發布最新新版本'}`, false);
+            }
+
+            if (btnSave) {
+                btnSave.disabled = false;
+                btnSave.textContent = '儲存並同步雲端';
             }
         }
 
@@ -1681,6 +1715,7 @@
             renderAll();
             selectStoreOnMap(store.id, true);
 
+            let json = null;
             try {
                 const payload = {
                     action: 'updateCoords',
@@ -1697,14 +1732,31 @@
                     body: JSON.stringify(payload),
                     redirect: 'follow'
                 });
-                const json = await res.json();
-                if (json && json.success) {
-                    showToast(`${store.id} ${store.name} 新座標已套用並同步寫入雲端！`, true);
-                } else {
-                    showToast(`${store.id} 新座標已套用，雲端同步需確認已部署新版 Code.gs。`, false);
-                }
-            } catch (e) {
-                showToast(`${store.id} 新座標已套用（本機已保存）。`, true);
+                json = await res.json();
+            } catch (e) {}
+
+            // 若 POST 受限，自動切換 GET 通道寫入
+            if (!json || !json.success) {
+                try {
+                    const qs = new URLSearchParams({
+                        action: 'updateCoords',
+                        pwd: adminPassword,
+                        id: store.id,
+                        name: store.name,
+                        lat: String(store.lat),
+                        lng: String(store.lng),
+                        address: store.address || '',
+                        _t: String(Date.now())
+                    });
+                    const resGet = await fetch(`${CLOUD_API_URL}?${qs.toString()}`, { method: 'GET', redirect: 'follow' });
+                    json = await resGet.json();
+                } catch (errGet) {}
+            }
+
+            if (json && json.success) {
+                showToast(`${store.id} ${store.name} 新座標已套用並同步寫入雲端！`, true);
+            } else {
+                showToast(`${store.id} 新座標已套用，雲端同步失敗：${(json && json.error) || '請確認部署版本'}`, false);
             }
         };
 
