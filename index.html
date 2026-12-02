@@ -2038,7 +2038,8 @@
                 center: [25.0350, 121.4600],
                 zoom: 11,
                 zoomControl: true,
-                closePopupOnClick: false
+                closePopupOnClick: false,
+                keyboard: false
             });
 
             L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
@@ -3289,6 +3290,29 @@
             document.addEventListener('click', () => {
                 window.closeCustomCalendar();
                 window.closeMobileAdminMenu();
+            });
+
+            // 鍵盤上下鍵（↑ / ↓）快速切換清單中的上／下一間門店並同步定位地圖
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+                if (isUserEditingOverlayOpen()) return;
+                if (!selectedStoreId) return;
+
+                const filteredStores = getFilteredStores();
+                const currentIndex = filteredStores.findIndex(s => s.id === selectedStoreId);
+                if (currentIndex === -1) return;
+
+                e.preventDefault();
+                const nextIndex = (e.key === 'ArrowDown')
+                    ? Math.min(filteredStores.length - 1, currentIndex + 1)
+                    : Math.max(0, currentIndex - 1);
+
+                if (nextIndex !== currentIndex) {
+                    selectStoreOnMap(filteredStores[nextIndex].id, true);
+                }
             });
 
             const btnFit = document.getElementById('btn-fit-bounds');
