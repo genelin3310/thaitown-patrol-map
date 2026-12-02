@@ -2569,8 +2569,13 @@
                 const tierB = getStorePriorityTier(b);
                 if (tierA !== tierB) return tierA - tierB;
 
-                if (tierA === 2 && a.scheduledDate !== b.scheduledDate) {
-                    return a.scheduledDate.localeCompare(b.scheduledDate);
+                // 已排程（未來排程）與已完成門店：皆依排程日期舊到新排序（未填日期排在最後），同日再依店號遞增
+                if (tierA === 2 || tierA === 4) {
+                    const dateA = a.scheduledDate || '9999-12-31';
+                    const dateB = b.scheduledDate || '9999-12-31';
+                    if (dateA !== dateB) {
+                        return dateA.localeCompare(dateB);
+                    }
                 }
 
                 return compareStoreIdAsc(a.id, b.id);
