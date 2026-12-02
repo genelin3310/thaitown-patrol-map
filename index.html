@@ -1103,8 +1103,8 @@
             { id: '099', name: '瓦城新莊佳瑪店', brand: '瓦城', city: '新北', district: '新莊區', mall: '獨立店', lat: 25.04945, lng: 121.45175, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市新莊區幸福路750號2樓', hours: ['11:00–15:00, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–14:30, 17:00–22:00', '11:00–15:00, 17:00–22:00'] },
 
             // --- 新北市 · 樹林區 (2間) ---
-            { id: '179', name: '瓦城樹林秀泰店', brand: '瓦城', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99425, lng: 121.42585, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] },
-            { id: '189', name: '時時香樹林秀泰店', brand: '時時香', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99455, lng: 121.42625, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] }
+            { id: '179', name: '瓦城樹林秀泰店', brand: '瓦城', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99715, lng: 121.42885, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] },
+            { id: '189', name: '時時香樹林秀泰店', brand: '時時香', city: '新北', district: '樹林區', mall: '秀泰生活', lat: 24.99735, lng: 121.42915, scheduledDate: '', manualStatus: 'UNSCHEDULED', engineers: '', address: '新北市樹林區樹新路40-6號7樓', hours: ['11:00–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–15:00, 17:30–22:00', '11:00–22:00'] }
         ];
 
         // ==========================================
@@ -1183,12 +1183,13 @@
                             ...base,
                             lat: (!isNaN(savedLat) && savedLat >= 21 && savedLat <= 26) ? savedLat : base.lat,
                             lng: (!isNaN(savedLng) && savedLng >= 119 && savedLng <= 123) ? savedLng : base.lng,
+                            pendingCoords: Boolean(savedMap[base.id].pendingCoords),
                             scheduledDate: savedMap[base.id].scheduledDate !== undefined ? sanitizeDateString(savedMap[base.id].scheduledDate) : base.scheduledDate,
                             manualStatus: savedMap[base.id].manualStatus || base.manualStatus || 'UNSCHEDULED',
                             engineers: savedMap[base.id].engineers !== undefined ? sanitizeEngineersString(savedMap[base.id].engineers) : (base.engineers || '')
                         };
                     }
-                    return { ...base };
+                    return { ...base, pendingCoords: false };
                 });
             } catch (e) {
                 console.warn('讀取本地快取失敗，使用預設狀態:', e);
@@ -1286,7 +1287,8 @@
                         manualStatus: s.manualStatus,
                         engineers: s.engineers || '',
                         lat: s.lat,
-                        lng: s.lng
+                        lng: s.lng,
+                        pendingCoords: Boolean(s.pendingCoords)
                     };
                 });
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(stateMap));
@@ -1337,7 +1339,9 @@
                     if (json.records) {
                         const recordKeys = Object.keys(json.records);
                         if (recordKeys.length > 0) {
+                            const pendingStoresToRetry = [];
                             storesData = DEFAULT_STORES.map(base => {
+                                const currentLocal = storesData.find(s => s.id === base.id) || base;
                                 const rec = json.records[base.id];
                                 if (rec) {
                                     const cleanDate = sanitizeDateString(rec.scheduledDate);
@@ -1346,16 +1350,35 @@
                                     const cleanEngineers = sanitizeEngineersString(rec.engineers || '');
                                     const cloudLat = Number(rec.lat);
                                     const cloudLng = Number(rec.lng);
+                                    const hasValidCloudCoords = !isNaN(cloudLat) && cloudLat >= 21 && cloudLat <= 26 && !isNaN(cloudLng) && cloudLng >= 119 && cloudLng <= 123;
+
+                                    // 若本機有尚未成功同步至雲端的校準座標，優先保留並排入自動重送，絕不被舊座標覆蓋
+                                    let resolvedLat = hasValidCloudCoords ? cloudLat : currentLocal.lat;
+                                    let resolvedLng = hasValidCloudCoords ? cloudLng : currentLocal.lng;
+                                    let keepPending = false;
+
+                                    if (currentLocal.pendingCoords) {
+                                        if (hasValidCloudCoords && Math.abs(cloudLat - currentLocal.lat) < 0.00001 && Math.abs(cloudLng - currentLocal.lng) < 0.00001) {
+                                            keepPending = false;
+                                        } else {
+                                            resolvedLat = currentLocal.lat;
+                                            resolvedLng = currentLocal.lng;
+                                            keepPending = true;
+                                            pendingStoresToRetry.push(base.id);
+                                        }
+                                    }
+
                                     return {
                                         ...base,
-                                        lat: (!isNaN(cloudLat) && cloudLat >= 21 && cloudLat <= 26) ? cloudLat : base.lat,
-                                        lng: (!isNaN(cloudLng) && cloudLng >= 119 && cloudLng <= 123) ? cloudLng : base.lng,
+                                        lat: resolvedLat,
+                                        lng: resolvedLng,
+                                        pendingCoords: keepPending,
                                         scheduledDate: cleanDate,
                                         manualStatus: cleanStatus,
                                         engineers: cleanEngineers
                                     };
                                 }
-                                return { ...base };
+                                return { ...currentLocal };
                             });
                             saveLocalCache();
                             renderAll();
@@ -1364,6 +1387,14 @@
                             const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
                             setSyncIndicator('ok', `雲端已同步 ${recordKeys.length} 店 (${timeStr})`);
                             if (!silent) showToast(`已從雲端試算表同步最新進度與派工（共 ${recordKeys.length} 店）！`, true);
+
+                            // 若管理員已登入且有待重送的校準座標，自動背景補寫入雲端
+                            if (isAdminMode && adminPassword && pendingStoresToRetry.length > 0) {
+                                pendingStoresToRetry.forEach(id => {
+                                    const st = storesData.find(s => s.id === id);
+                                    if (st) syncPendingCoordsToCloud(st);
+                                });
+                            }
                         } else {
                             saveLocalCache();
                             renderAll();
@@ -1809,11 +1840,17 @@
 
             store.lat = Number(newLat.toFixed(6));
             store.lng = Number(newLng.toFixed(6));
+            store.pendingCoords = true;
             saveLocalCache();
             window.closeCoordsModal();
             renderAll();
             selectStoreOnMap(store.id, true);
 
+            await syncPendingCoordsToCloud(store, true);
+        };
+
+        async function syncPendingCoordsToCloud(store, notifyUser = false) {
+            if (!isAdminMode || !adminPassword || !store) return false;
             let json = null;
             try {
                 const payload = {
@@ -1836,7 +1873,7 @@
 
             // 若 POST 受限，自動切換 GET 通道寫入
             if (!json || !json.success) {
-                if (json && handleCloudAuthFailure(json.error)) return;
+                if (json && handleCloudAuthFailure(json.error)) return false;
                 try {
                     const qs = new URLSearchParams({
                         action: 'updateCoords',
@@ -1854,12 +1891,20 @@
             }
 
             if (json && json.success) {
-                showToast(`${store.id} ${store.name} 新座標已套用並同步寫入雲端！`, true);
+                store.pendingCoords = false;
+                saveLocalCache();
+                if (notifyUser) {
+                    showToast(`${store.id} ${store.name} 新座標已套用並同步寫入雲端！`, true);
+                }
+                return true;
             } else {
-                if (json && handleCloudAuthFailure(json.error)) return;
-                showToast(`${store.id} 新座標已套用，雲端同步失敗：${(json && json.error) || '請確認部署版本'}`, false);
+                if (json && handleCloudAuthFailure(json.error)) return false;
+                if (notifyUser) {
+                    showToast(`${store.id} 雲端寫入暫時失敗（已暫存本機，下次同步將自動補寫）：${(json && json.error) || '請確認 Apps Script 已發布新版本'}`, false);
+                }
+                return false;
             }
-        };
+        }
 
         // ==========================================
         // 變更管理員密碼視窗控制（POST 優先 + GET 自動備援 + 自動同步登入狀態）
